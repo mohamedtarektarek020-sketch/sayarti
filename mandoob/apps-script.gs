@@ -22,6 +22,7 @@ const ADMIN_PASS = 'غيّر-الكلمة-دي';   // ⚠️ اكتب هنا ك�
 const VIEW_PASS = '';   // كلمة سر للإدارة: يشوفوا الطلبات بس من غير ما يغيروا حاجة (تقدر تغيرها، 8 حروف أو أكتر)
 const LEGAL_PASS = '';   // كلمة سر الشؤون القانونية: بيشوفوا الشكاوى بس ويردّوا عليها (8 حروف أو أكتر)
 const LEGAL_USERS = {};  // كلمة سر لكل موظف في الشؤون القانونية علشان يبان مين رد: { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — المندوب بيشوف «الشؤون القانونية» بس
+const HR_USERS = {};     // الموارد البشرية: كلمة سر لكل موظف { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — بيشوفوا الشكاوى بس ويردّوا عليها، والمندوب بيشوف «الموارد البشرية»
 const SUP_PASS = '';     // كلمة سر المشرفين: بيشوفوا طلبات السلف وقرار الإدارة فيها بس (عرض فقط) — 8 حروف أو أكتر
 // مرفقات الطلبات (صور / PDF): بتتحفظ في فولدر خاص على Google Drive، ومحدش بيفتحها غير اللي ليه صلاحية من صفحة الإدارة
 const ATT_MAX = 3, ATT_BYTES = 2 * 1024 * 1024, ATT_DIR = 'مرفقات طلبات المناديب';
@@ -86,8 +87,8 @@ function doPost(e) {
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
   if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file') {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
-    if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal') return json_({ ok: false, err: 'role' });
-    const who = role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : '';
+    if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr') return json_({ ok: false, err: 'role' });
+    const who = role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
     if (b.action === 'admin_list') { const o = adminList_(role); o.role = role; o.who = who; return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role));
     return json_(adminUpdate_(b, role, who));
@@ -161,7 +162,7 @@ function status_(iq, tok) {
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : (r[16] || ''), att: attOf_(r[19]).length
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length
   })).reverse().slice(0, 20);
   return { ok: true, list };
 }
@@ -175,6 +176,7 @@ function adminOk_(pass) {
   if (VIEW_PASS.length >= 8 && String(pass) === VIEW_PASS) return 'view';
   if (LEGAL_PASS.length >= 8 && String(pass) === LEGAL_PASS) return 'legal';
   if (String(pass).length >= 8 && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(pass))) return 'legal';
+  if (String(pass).length >= 8 && Object.prototype.hasOwnProperty.call(HR_USERS, String(pass))) return 'hr';
   if (SUP_PASS.length >= 8 && String(pass) === SUP_PASS) return 'sup';
   c.put(k, String(fails + 1), 600); return false;
 }
@@ -186,7 +188,7 @@ function adminList_(role) {
   if (!sh.getRange(1, 18).getValue()) sh.getRange(1, 18).setValue('الترجمة للعربي');
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
-  return { ok: true, list: rows.filter(r => r[0] && (role !== 'legal' || r[2] === 'شكوى') && (role !== 'sup' || r[2] === 'سلفة')).map(r => ({ no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
+  return { ok: true, list: rows.filter(r => r[0] && ((role !== 'legal' && role !== 'hr') || r[2] === 'شكوى') && (role !== 'sup' || r[2] === 'سلفة')).map(r => ({ no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
     amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]) })).reverse() };
 }
 const attOf_ = v => String(v || '').split('\n').map(l => { const i = l.lastIndexOf(' | '); return i < 0 ? null : { n: l.slice(0, i), id: l.slice(i + 3).trim() }; }).filter(Boolean);
@@ -196,7 +198,7 @@ function adminFile_(id, role) {
   const sh = ss_().getSheetByName(SHEET); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 20).getValues();
   const r = rows.find(x => attOf_(x[19]).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
-  if ((role === 'legal' && r[2] !== 'شكوى') || (role === 'sup' && r[2] !== 'سلفة')) return { ok: false, err: 'role' };
+  if (((role === 'legal' || role === 'hr') && r[2] !== 'شكوى') || (role === 'sup' && r[2] !== 'سلفة')) return { ok: false, err: 'role' };
   const bl = DriveApp.getFileById(id).getBlob();
   return { ok: true, t: bl.getContentType(), n: attOf_(r[19]).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
 }
@@ -207,10 +209,10 @@ function adminUpdate_(b, role, who) {
     const sh = ss_().getSheetByName(SHEET);
     const nos = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues().map(r => String(r[0]));
     const i = nos.indexOf(String(b.no)); if (i < 0) return { ok: false, err: 'no' };
-    if (role === 'legal' && String(sh.getRange(i + 2, 3).getValue()) !== 'شكوى') return { ok: false, err: 'role' };
+    if ((role === 'legal' || role === 'hr') && String(sh.getRange(i + 2, 3).getValue()) !== 'شكوى') return { ok: false, err: 'role' };
     sh.getRange(i + 2, 13, 1, 3).setValues([[b.status, clean_(b.reply, 800), new Date()]]);
     if (!sh.getRange(1, 17).getValue()) sh.getRange(1, 17).setValue('رد بواسطة');
-    const by = role === 'legal' ? 'الشؤون القانونية' + (who ? ' — ' + who : '') : 'الإدارة';
+    const by = role === 'legal' ? 'الشؤون القانونية' + (who ? ' — ' + who : '') : role === 'hr' ? 'الموارد البشرية' + (who ? ' — ' + who : '') : 'الإدارة';
     sh.getRange(i + 2, 17).setValue(by);
     // سجل كل الردود (مين رد وقال إيه وإمتى) — للإدارة بس، والمندوب مش بيشوفه
     if (!sh.getRange(1, 19).getValue()) sh.getRange(1, 19).setValue('سجل الردود');

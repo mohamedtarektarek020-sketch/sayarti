@@ -159,11 +159,11 @@ async function load(silent) {
     const j = await call({ action: "admin_list" });
     if (!j.ok) { err(j.err === "pass" ? "كلمة السر غير صحيحة (بعد عدة محاولات خاطئة يُقفل الدخول لمدة 10 دقائق)." : "حدثت مشكلة — يرجى المحاولة مرة أخرى."); ss.del("tq_admin"); return false; }
     LIST = j.list; ROLE = j.role || "admin"; WHO = j.who || ""; ss.set("tq_admin", PASS);
-    if (ROLE === "legal") { $("ft").value = "شكوى"; $("ft").disabled = true; }
+    if (ROLE === "legal" || ROLE === "hr") { $("ft").value = "شكوى"; $("ft").disabled = true; }
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
-    $("advXl").classList.toggle("hidden", ROLE === "legal");
+    $("advXl").classList.toggle("hidden", ROLE === "legal" || ROLE === "hr");
     $("vLogin").classList.add("hidden"); $("vMain").classList.remove("hidden");
-    $("upd").textContent = (ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    $("upd").textContent = (ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     const sups = [...new Set(LIST.map(r => r.sup).filter(Boolean))].sort();
     const cur = $("fp").value; $("fp").innerHTML = '<option value="">كل المشرفين</option>' + sups.map(s => `<option ${s === cur ? "selected" : ""}>${esc(s)}</option>`).join("");
     render(); return true;

@@ -260,6 +260,7 @@ const L = {
   autoLbl: ["🤖 رد تلقائي", "🤖 Automatic reply", "🤖 স্বয়ংক্রিয় উত্তর"],
   replyAdmin: ["رد الإدارة", "Management reply", "ব্যবস্থাপনার উত্তর"],
   replyLegal: ["⚖️ رد الشؤون القانونية", "⚖️ Legal Affairs reply", "⚖️ আইন বিভাগের উত্তর"],
+  replyHr: ["🧑‍💼 رد الموارد البشرية", "🧑‍💼 HR reply", "🧑‍💼 মানবসম্পদ বিভাগের উত্তর"],
   reqNo: ["رقم الطلب", "Request no.", "আবেদন নম্বর"],
   tAdv: ["💰 سلفة", "💰 Advance", "💰 অগ্রিম"], tCmp: ["📝 شكوى", "📝 Complaint", "📝 অভিযোগ"], tIb: ["🏦 آيبان", "🏦 IBAN", "🏦 IBAN"],
   sar: ["ريال", "SAR", "রিয়াল"],
@@ -514,7 +515,7 @@ async function loadList() {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
     box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${ST[r.status] || "s-new"}">${esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : "replyAdmin")}:</b> ${esc(r.reply)}</div>` : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>` : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }
