@@ -90,6 +90,10 @@ for x in accs:
         lst.append(rec); add += 1
     else:
         before = json.dumps(e, sort_keys=True, ensure_ascii=False)
+        # حساب اتحدّث يدوي بأرقام أحدث (asOf بعد آخر يوم في نظام الأداء، زي شيت رواتب آخر الشهر) → مانرجّعش طلباته لورا
+        sysLast = datetime.date(y, mo, last).isoformat() if last else ''
+        if (e.get('asOf') or {}).get('__d', '')[:10] > sysLast and x['orders'] <= (e.get('orders') or 0):
+            continue
         for k in ('orders', 'level', 'days', 'dayList', 'hours', 'km', 'wallet'):
             if rec[k] is not None and rec[k] != '': e[k] = rec[k]
         for k in ('city', 'supervisor', 'name'):
