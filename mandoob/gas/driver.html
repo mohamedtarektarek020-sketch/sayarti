@@ -66,6 +66,14 @@ button{font:inherit;cursor:pointer}
 .choice:hover{border-color:var(--accent)}
 .pausebox{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:800;font-size:15px;line-height:1.8}
 .choice.closed{opacity:.6;background:var(--line)}.choice.closed .t2{color:var(--bad);font-weight:700}
+.req .ratt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:13.5px;font-weight:700}
+.req .ratt button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer{position:fixed;inset:0;background:rgb(0 0 0 / .72);z-index:60;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+.viewer .vbar{display:flex;gap:8px;align-items:center;justify-content:space-between;color:#fff;font-weight:700;margin-bottom:8px;flex-wrap:wrap}
+.viewer .vbar a,.viewer .vbar button{background:#fff;color:#111;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+.viewer .vbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#222;border-radius:12px;overflow:auto}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer iframe{width:100%;height:100%;border:0;background:#fff}
 .req .rep.auto{border:1px dashed var(--muted);color:var(--muted)}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:14px;z-index:50;max-width:calc(100% - 32px);font-weight:700;text-align:center;line-height:1.6}
 .choice .ic{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
@@ -259,6 +267,10 @@ const L = {
   autoIb: ["تم استلام الآيبان ✅ وستتم مراجعته.", "We received your IBAN ✅ It will be reviewed.", "আমরা আপনার IBAN পেয়েছি ✅ এটি পর্যালোচনা করা হবে।"],
   autoLbl: ["🤖 رد تلقائي", "🤖 Automatic reply", "🤖 স্বয়ংক্রিয় উত্তর"],
   replyAdmin: ["رد الإدارة", "Management reply", "ব্যবস্থাপনার উত্তর"],
+  rattL: ["📎 مرفقات الرد", "📎 Reply attachments", "📎 উত্তরের সংযুক্তি"],
+  fileFail: ["تعذّر فتح الملف، يُرجى المحاولة مرة أخرى.", "Could not open the file. Please try again.", "ফাইলটি খোলা যায়নি। আবার চেষ্টা করুন।"],
+  openDl: ["فتح / تنزيل", "Open / download", "খুলুন / ডাউনলোড"],
+  closeV: ["إغلاق ✕", "Close ✕", "বন্ধ ✕"],
   replyLegal: ["⚖️ رد الشؤون القانونية", "⚖️ Legal Affairs reply", "⚖️ আইন বিভাগের উত্তর"],
   replyHr: ["🧑‍💼 رد الموارد البشرية", "🧑‍💼 HR reply", "🧑‍💼 মানবসম্পদ বিভাগের উত্তর"],
   reqNo: ["رقم الطلب", "Request no.", "আবেদন নম্বর"],
@@ -508,6 +520,23 @@ const ibFmt = x => x.replace(/(.{4})/g, "$1 ").trim();
 $("aIban").addEventListener("input", () => { err("aErr", ""); const x = ibClean($("aIban").value); $("ibBank").textContent = x.length >= 6 ? (ibBank(x) + (x.length === 24 ? (ibOk(x) ? T("ibGood") : T("ibBad")) : "")) : ""; });
 
 const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no" };
+/* مرفقات رد الإدارة: بتتفتح جوه الصفحة بعد التأكد من الإقامة ورمز التحقق */
+const rattHtml = r => r.ratt && r.ratt.length ? `<div class="ratt">${T("rattL")}: ${r.ratt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "";
+let VURL = null;
+function closeViewer() { const v = document.querySelector(".viewer"); if (v) v.remove(); if (VURL) { URL.revokeObjectURL(VURL); VURL = null; } }
+async function openMyFile(btn) {
+  const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try { const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "my_file", iq: IQ, tok: TOK, id: btn.dataset.mf }) })).json(); if (!j.ok) throw 0;
+    const bin = atob(j.d), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    closeViewer(); VURL = URL.createObjectURL(new Blob([u8], { type: j.t }));
+    const v = document.createElement("div"); v.className = "viewer"; v.setAttribute("role", "dialog");
+    v.innerHTML = `<div class="vbar"><span>${esc(j.n)}</span><span style="display:flex;gap:8px"><a href="${VURL}" target="_blank" rel="noopener" download="${esc(j.n)}">${T("openDl")}</a><button type="button" data-close>${T("closeV")}</button></span></div><div class="vbody">${/^image\//.test(j.t) ? `<img src="${VURL}" alt="${esc(j.n)}">` : `<iframe src="${VURL}" title="${esc(j.n)}"></iframe>`}</div>`;
+    v.addEventListener("click", e => { if (e.target === v || e.target.closest("[data-close]")) closeViewer(); }); document.body.appendChild(v);
+  } catch (x) { toast(T("fileFail")); }
+  finally { btn.disabled = false; btn.innerHTML = label; }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-mf]"); if (b) openMyFile(b); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(); });
 async function loadList() {
   const box = $("lBox");
   if (!API) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listSoon")}</div>`; return; }
@@ -516,7 +545,7 @@ async function loadList() {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
     box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${ST[r.status] || "s-new"}">${esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>` : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }

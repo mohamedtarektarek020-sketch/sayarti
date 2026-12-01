@@ -106,6 +106,11 @@ bdi{unicode-bidi:isolate}
 .rq .act{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
 .rq .act select,.rq .act textarea{font-size:15px;padding:9px 11px}
 .rq .act textarea{min-height:64px}
+.rq .act .rpick{background:var(--bg);color:var(--ink);border:1px dashed var(--line);font-weight:700}
+.rq .rfiles{display:grid;gap:6px}
+.rq .rfiles div{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.rq .rfiles div button{background:none;color:var(--ink);padding:0 6px;font-size:18px;line-height:1}
+.rq .rerr{color:#b3261e;font-size:13px;font-weight:700}
 .rq .act button{padding:10px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:-46px}
 .bar .card{flex:1 1 100%}
@@ -145,6 +150,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const nf = n => Number(n || 0).toLocaleString("en-US");
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
 let PASS = "", LIST = [];
+const ATT_MAX = 3, ATT_BYTES = 2 * 1024 * 1024, RATT = {};
 function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
 function err(m) { const e = $("err"); e.textContent = m || ""; e.style.display = m ? "block" : "none"; }
 let ROLE = "admin", WHO = "";
@@ -184,12 +190,12 @@ function render() {
   $("list").innerHTML = L.length ? L.map(r => `<div class="rq ${r.type === "سلفة" ? "t-s" : r.type === "آيبان" ? "t-b" : "t-c"}" data-no="${esc(r.no)}">
     <div class="top"><div><div class="nm">${esc(r.name)}</div><div class="mt">إقامة <bdi dir="ltr">${esc(r.iq)}</bdi> · جوال <bdi dir="ltr">${esc(r.phone)}</bdi><br>${esc(r.acc)}${r.sup ? " · المشرف: " + esc(r.sup) : ""}</div></div><span class="pill ${ST[r.status] || "s-new"}">${esc(r.status)}</span></div>
     <div class="what">${r.type === "سلفة" ? "💰 سلفة " + nf(r.amount) + " ريال — " + esc(r.reason) : r.type === "آيبان" ? "🏦 آيبان — " + esc(r.reason) : "📝 شكوى — " + esc(r.reason)}</div>
-    ${r.details ? `<div class="det">${esc(r.details)}</div>` : ""}${r.tr ? `<div class="det tr"><b>🌐 الترجمة للعربي:</b> ${esc(r.tr)}</div>` : ""}${r.att && r.att.length ? `<div class="atts">📎 المرفقات (${r.att.length}): ${r.att.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}
+    ${r.details ? `<div class="det">${esc(r.details)}</div>` : ""}${r.tr ? `<div class="det tr"><b>🌐 الترجمة للعربي:</b> ${esc(r.tr)}</div>` : ""}${r.ratt && r.ratt.length ? `<div class="atts">📤 مرفقات الرد للمندوب (${r.ratt.length}): ${r.ratt.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}${r.att && r.att.length ? `<div class="atts">📎 المرفقات (${r.att.length}): ${r.att.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}
     <div class="mt">رقم الطلب <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.replied ? ` · آخر رد <bdi dir="ltr">${esc(r.replied)}</bdi>` : ""}</div>
     ${r.by ? `<div class="mt">آخر رد بواسطة: <b>${esc(r.by)}</b></div>` : ""}
     ${r.log ? `<details class="mt"><summary>📜 سجل الردود (${String(r.log).split("\n").length})</summary><div class="det" style="white-space:pre-wrap">${esc(r.log)}</div></details>` : ""}
     ${ROLE === "view" || ROLE === "sup" ? (r.reply ? `<div class="det"><b>رد ${esc(r.by || "الإدارة")}:</b> ${esc(r.reply)}</div>` : "") : `<div class="act"><select aria-label="الحالة">${STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}</select>
-      <textarea aria-label="رد الإدارة" placeholder="الرد الذي سيظهر للمندوب">${esc(r.reply)}</textarea><button type="button">حفظ</button></div>`}</div>`).join("")
+      <textarea aria-label="رد الإدارة" placeholder="الرد الذي سيظهر للمندوب">${esc(r.reply)}</textarea>${r.type === "شكوى" ? `<button type="button" class="rpick" data-rpick>📎 إرفاق صورة أو PDF مع الرد (حتى ${ATT_MAX} ملفات، أقل من 2 ميجا للملف)</button><input type="file" class="rfile" accept="image/*,application/pdf" multiple hidden><div class="rfiles">${(RATT[r.no] || []).map((f, i) => `<div><span>${f.t === "application/pdf" ? "📄" : "🖼️"} ${esc(f.n)}</span><button type="button" data-rrm="${i}" aria-label="حذف">×</button></div>`).join("")}</div><div class="rerr"></div>` : ""}<button type="button" class="save">حفظ</button></div>`}</div>`).join("")
     : '<div class="card hint" style="text-align:center;grid-column:1/-1">لا توجد طلبات مطابقة لهذا الفلتر.</div>';
 }
 /* فتح المرفق جوه الصفحة (الملف بيتجاب من الخادم بعد التأكد من الصلاحية) */
@@ -209,11 +215,43 @@ async function openFile(btn) {
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(); });
 $("list").addEventListener("click", async e => {
   const fb = e.target.closest("[data-file]"); if (fb) { openFile(fb); return; }
-  const b = e.target.closest(".act button"); if (!b) return;
-  const card = b.closest(".rq"), no = card.dataset.no, status = card.querySelector("select").value, reply = card.querySelector("textarea").value.trim();
-  b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  try { const j = await call({ action: "admin_update", no, status, reply }); if (!j.ok) throw 0; const r = LIST.find(x => x.no === no); r.status = status; r.reply = reply; r.replied = "الآن"; render(); toast("تم الحفظ ✔ — سيظهر الرد للمندوب"); }
-  catch (x) { toast("لم يتم الحفظ — يرجى المحاولة مرة أخرى"); b.disabled = false; b.textContent = "حفظ"; }
+  const pk = e.target.closest("[data-rpick]"); if (pk) { pk.parentElement.querySelector(".rfile").click(); return; }
+  const rm = e.target.closest("[data-rrm]"); if (rm) { const no = rm.closest(".rq").dataset.no; (RATT[no] || []).splice(+rm.dataset.rrm, 1); drawR(rm.closest(".rq")); return; }
+  const b = e.target.closest(".act button.save"); if (!b) return;
+  const card = b.closest(".rq"), no = card.dataset.no, status = card.querySelector("select").value, reply = card.querySelector("textarea").value.trim(), files = RATT[no] || [];
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>' + (files.length ? " جاري رفع المرفقات..." : "");
+  try { const j = await call(Object.assign({ action: "admin_update", no, status, reply }, files.length ? { files: files.map(f => ({ n: f.n, t: f.t, d: f.d })) } : {}));
+    if (!j.ok) throw j.err || 0; const r = LIST.find(x => x.no === no); r.status = status; r.reply = reply; r.replied = "الآن"; delete RATT[no];
+    if (files.length) await load(true); else render(); toast("تم الحفظ ✔ — سيظهر الرد" + (files.length ? " والمرفقات" : "") + " للمندوب"); }
+  catch (x) { toast(x === "attsize" ? "ملف أكبر من 2 ميجا" : x === "atttype" ? "نوع ملف غير مسموح (صورة أو PDF فقط)" : x === "attn" ? "الحد الأقصى " + ATT_MAX + " ملفات" : "لم يتم الحفظ — يرجى المحاولة مرة أخرى"); b.disabled = false; b.textContent = "حفظ"; }
+});
+/* مرفقات الرد: الصور بتتصغر قبل الرفع، وكل ملف لازم يكون أقل من 2 ميجا */
+const b64Size = d => Math.floor(d.length * 3 / 4) - (d.endsWith("==") ? 2 : d.endsWith("=") ? 1 : 0);
+const readB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(f); });
+async function shrink(f) {
+  const url = URL.createObjectURL(f);
+  try { const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    for (const [side, q] of [[1600, .82], [1280, .72], [1000, .62], [800, .55]]) { const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const d = c.toDataURL("image/jpeg", q).split(",")[1] || ""; if (b64Size(d) < ATT_BYTES) return { t: "image/jpeg", d }; }
+    return null; } finally { URL.revokeObjectURL(url); }
+}
+function drawR(card) { const no = card.dataset.no, box = card.querySelector(".rfiles"); if (!box) return; box.innerHTML = (RATT[no] || []).map((f, i) => `<div><span>${f.t === "application/pdf" ? "📄" : "🖼️"} ${esc(f.n)}</span><button type="button" data-rrm="${i}" aria-label="حذف">×</button></div>`).join(""); }
+$("list").addEventListener("change", async e => {
+  const inp = e.target.closest(".rfile"); if (!inp) return;
+  const card = inp.closest(".rq"), no = card.dataset.no, er = card.querySelector(".rerr"), L = RATT[no] = RATT[no] || []; er.textContent = "";
+  for (const f of [...inp.files]) {
+    if (L.length >= ATT_MAX) { er.textContent = "الحد الأقصى " + ATT_MAX + " ملفات للرد الواحد."; break; }
+    const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
+    if (!pdf && !img) { er.textContent = "مسموح بالصور وملفات PDF فقط."; continue; }
+    try { let o;
+      if (pdf) { if (f.size >= ATT_BYTES) { er.textContent = "ملف PDF أكبر من 2 ميجا."; continue; } o = { t: "application/pdf", d: await readB64(f) }; }
+      else if (/^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 700 * 1024) o = { t: f.type, d: await readB64(f) };
+      else { o = await shrink(f); if (!o) { er.textContent = "الصورة كبيرة جدًا."; continue; } }
+      L.push({ n: f.name.slice(0, 80), t: o.t, d: o.d });
+    } catch (x) { er.textContent = "تعذّرت قراءة الملف."; }
+  }
+  inp.value = ""; drawR(card);
 });
 ["fq", "ft", "fs", "fp"].forEach(id => $(id).addEventListener(id === "fq" ? "input" : "change", render));
 $("goBtn").onclick = () => { PASS = $("pass").value; err(""); load(); };

@@ -9,7 +9,7 @@ const SS_ID = '';   // رقم الشيت (من رابطه بين /d/ و /edit) �
 const SHEET = 'الطلبات';
 const ss_ = () => SS_ID ? SpreadsheetApp.openById(SS_ID) : SpreadsheetApp.getActive();
 const HEAD = ['رقم الطلب', 'التاريخ', 'النوع', 'رقم الإقامة', 'الاسم', 'المنصة / الحساب', 'المشرف', 'المدينة', 'الجوال',
-  'المبلغ', 'السبب / نوع الشكوى', 'التفاصيل', 'الحالة', 'رد الإدارة', 'تاريخ الرد', 'رمز التحقق', 'رد بواسطة', 'الترجمة للعربي', 'سجل الردود', 'المرفقات'];
+  'المبلغ', 'السبب / نوع الشكوى', 'التفاصيل', 'الحالة', 'رد الإدارة', 'تاريخ الرد', 'رمز التحقق', 'رد بواسطة', 'الترجمة للعربي', 'سجل الردود', 'المرفقات', 'مرفقات الرد'];
 // ترجمة تلقائية للعربي لأي نص مكتوب بلغة تانية (إنجليزي / بنغالي / أوردو ...)
 function tr_(s) {
   s = String(s || '').replace(/\n?الآيبان:[^\n]*/, '').trim(); if (!s) return '';
@@ -85,6 +85,7 @@ function doGet(e) {
 function doPost(e) {
   let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, err: 'bad' }); }
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
+  if (b.action === 'my_file') return json_(myFile_(clean_(b.iq, 10), clean_(b.tok, 40), String(b.id || '')));
   if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file') {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr') return json_({ ok: false, err: 'role' });
@@ -162,7 +163,7 @@ function status_(iq, tok) {
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20])
   })).reverse().slice(0, 20);
   return { ok: true, list };
 }
@@ -189,34 +190,51 @@ function adminList_(role) {
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
   return { ok: true, list: rows.filter(r => r[0] && ((role !== 'legal' && role !== 'hr') || r[2] === 'شكوى') && (role !== 'sup' || r[2] === 'سلفة')).map(r => ({ no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
-    amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]) })).reverse() };
+    amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]) })).reverse() };
 }
 const attOf_ = v => String(v || '').split('\n').map(l => { const i = l.lastIndexOf(' | '); return i < 0 ? null : { n: l.slice(0, i), id: l.slice(i + 3).trim() }; }).filter(Boolean);
 // فتح مرفق: بيتأكد إن الملف تبع طلب اللي فاتح ليه صلاحية يشوفه (الشؤون القانونية = الشكاوى، المشرفين = السلف)
 function adminFile_(id, role) {
   if (!/^[\w-]{10,}$/.test(id)) return { ok: false, err: 'no' };
   const sh = ss_().getSheetByName(SHEET); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 20).getValues();
-  const r = rows.find(x => attOf_(x[19]).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 21).getValues(), all = x => attOf_(x[19]).concat(attOf_(x[20]));
+  const r = rows.find(x => all(x).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
   if (((role === 'legal' || role === 'hr') && r[2] !== 'شكوى') || (role === 'sup' && r[2] !== 'سلفة')) return { ok: false, err: 'role' };
   const bl = DriveApp.getFileById(id).getBlob();
-  return { ok: true, t: bl.getContentType(), n: attOf_(r[19]).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
+  return { ok: true, t: bl.getContentType(), n: all(r).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
+}
+// المندوب بيفتح ملف من مرفقات طلبه (أو مرفقات رد الإدارة عليه) — بعد التأكد من الإقامة ورمز التحقق
+function myFile_(iq, tok, id) {
+  if (notSp_(iq) || !/^[12]\d{9}$/.test(iq) || !/^[0-9a-f]{32}$/.test(tok || '') || !/^[\w-]{10,}$/.test(id)) return { ok: false, err: 'no' };
+  const sh = ss_().getSheetByName(SHEET); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 21).getValues();
+  const r = rows.find(x => String(x[3]) === iq && String(x[15]) === tok && attOf_(x[19]).concat(attOf_(x[20])).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
+  const bl = DriveApp.getFileById(id).getBlob();
+  return { ok: true, t: bl.getContentType(), n: attOf_(r[19]).concat(attOf_(r[20])).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
 }
 function adminUpdate_(b, role, who) {
   if (STATUSES.indexOf(b.status) < 0) return { ok: false, err: 'status' };
+  const att = attCheck_(b.files); if (!att.ok) return { ok: false, err: att.err };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = ss_().getSheetByName(SHEET);
     const nos = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getValues().map(r => String(r[0]));
     const i = nos.indexOf(String(b.no)); if (i < 0) return { ok: false, err: 'no' };
     if ((role === 'legal' || role === 'hr') && String(sh.getRange(i + 2, 3).getValue()) !== 'شكوى') return { ok: false, err: 'role' };
+    if (att.list.length && String(sh.getRange(i + 2, 3).getValue()) !== 'شكوى') return { ok: false, err: 'attcmp' };
+    // مرفقات الرد (صورة / PDF) بتتحفظ في فولدر المرفقات وبتظهر للمندوب تحت الرد
+    let attLine = '';
+    if (att.list.length) { const dir = attDir_(), no = String(b.no), old = String(sh.getRange(i + 2, 21).getValue() || ''), n0 = old ? old.split('\n').length : 0;
+      const saved = att.list.map((f, k) => { const fl = dir.createFile(Utilities.newBlob(f.bytes, f.t, no + '-R' + (n0 + k + 1) + '-' + f.n.replace(/\.[^.]*$/, '') + '.' + ATT_TYPES[f.t])); return f.n + ' | ' + fl.getId(); });
+      if (!sh.getRange(1, 21).getValue()) sh.getRange(1, 21).setValue('مرفقات الرد');
+      sh.getRange(i + 2, 21).setValue((old ? old + '\n' : '') + saved.join('\n')); attLine = ' (+ ' + saved.length + ' مرفق)'; }
     sh.getRange(i + 2, 13, 1, 3).setValues([[b.status, clean_(b.reply, 800), new Date()]]);
     if (!sh.getRange(1, 17).getValue()) sh.getRange(1, 17).setValue('رد بواسطة');
     const by = role === 'legal' ? 'الشؤون القانونية' + (who ? ' — ' + who : '') : role === 'hr' ? 'الموارد البشرية' + (who ? ' — ' + who : '') : 'الإدارة';
     sh.getRange(i + 2, 17).setValue(by);
     // سجل كل الردود (مين رد وقال إيه وإمتى) — للإدارة بس، والمندوب مش بيشوفه
     if (!sh.getRange(1, 19).getValue()) sh.getRange(1, 19).setValue('سجل الردود');
-    const old = String(sh.getRange(i + 2, 19).getValue() || ''), line = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') + ' — ' + by + ' — ' + b.status + (b.reply ? ': ' + clean_(b.reply, 800) : '');
+    const old = String(sh.getRange(i + 2, 19).getValue() || ''), line = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') + ' — ' + by + ' — ' + b.status + (b.reply ? ': ' + clean_(b.reply, 800) : '') + attLine;
     sh.getRange(i + 2, 19).setValue((old ? old + '\n' : '') + line);
     return { ok: true };
   } finally { lock.releaseLock(); }
