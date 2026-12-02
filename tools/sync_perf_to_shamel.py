@@ -1,6 +1,6 @@
 # مزامنة «نظام الأداء» → «الشامل»: طلبات الشهر الحالي لكل حساب (كيتا وهنجر)
 # الاستخدام: python3 -I sync_perf_to_shamel.py perf.html shamel.html out.html
-# بيحدّث perf.byIq (الطلبات، أيام الشغل، الساعات، المستوى، الكيلومترات، المحفظة) و perf.lastDate بس،
+# بيحدّث perf.byIq (الطلبات، أيام الشغل، الساعات، المستوى، الكيلومترات، المحفظة) و perf.lastDate (وفي الشهر الجديد: perf.prev)،
 # ومش بيلمس أي حاجة تانية في الشامل (القاعدة، السلف والمديونيات، التأمين...).
 import sys, json, re, datetime
 
@@ -78,6 +78,12 @@ mym = y * 12 + mo - 1
 if perf.get('monthYm') and perf['monthYm'] > mym:
     print('UNCHANGED (الشامل على شهر أحدث من نظام الأداء)'); sys.exit(0)
 newMonth = perf.get('monthYm') != mym
+# شهر جديد: الطلبات والتقييم تبدأ من الأول، لكن الشهر اللي فات يتحفظ (prev) عشان راتبه ومديونيته
+# (ومنها البنزين) يفضلوا ظاهرين لحد يوم قفل الراتب (الشامل بيحسبها من prev لحد اليوم ده)
+if newMonth and perf.get('monthYm') is not None and perf.get('byIq'):
+    perf['prev'] = {'byIq': perf['byIq'], 'monthYm': perf['monthYm'], 'lastDate': perf.get('lastDate'), 'dates': perf.get('dates'), 'count': perf.get('count')}
+    if perf.get('debtYm') is None: perf['debtYm'] = perf['monthYm']
+    perf.pop('src', None); perf['dates'] = {'H': None, 'K': None}
 by = {} if newMonth else perf.get('byIq', {})
 CO = {'k': 'كيتا', 'h': 'هنجر'}
 upd = add = 0
@@ -106,8 +112,7 @@ if not newMonth and upd == 0 and add == 0 and newLast <= oldLast:
 perf['byIq'] = by; perf['monthYm'] = mym
 if newLast > oldLast or newMonth: perf['lastDate'] = {'__d': newLast}
 perf['count'] = sum(len(v) for v in by.values())
-if newMonth:
-    for k in ('debt', 'held', 'sched'): perf[k] = {}
+# المديونية مابتتمسحش مع الشهر الجديد: بتفضل لحد قفل الراتب، وبعده الشامل بيخفيها لوحده (debtYm أقدم من الشهر الحالي)
 D['perf'] = perf
 D.setdefault('info', {})['perfSyncAt'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
 inner = json.dumps(D, ensure_ascii=False, separators=(',', ':'))
