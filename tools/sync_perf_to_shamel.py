@@ -1,10 +1,15 @@
 # مزامنة «نظام الأداء» → «الشامل»: طلبات الشهر الحالي لكل حساب (كيتا وهنجر)
-# الاستخدام: python3 -I sync_perf_to_shamel.py perf.html shamel.html out.html
+# الاستخدام: python3 -I sync_perf_to_shamel.py perf.html shamel.html out.html [extract.json]
+#   extract.json (من perf_extract.js) = طلبات كل حساب محسوبة بصفحة نظام الأداء نفسها، ومنها تقسيم الحسابات المزدوجة.
+#   لو موجود: بيتاخد هو مصدر الطلبات للشهر الحالي وللشهر اللي فات (لحد قفل راتبه)، وبيتشال أي حساب قديم مش موجود فيه،
+#   وفي الآخر بيطبع VERIFY OK أو VERIFY MISMATCH (مقارنة حساب حساب بين الشامل ونظام الأداء).
 # بيحدّث perf.byIq (الطلبات، أيام الشغل، الساعات، المستوى، الكيلومترات، المحفظة) و perf.lastDate (وفي الشهر الجديد: perf.prev)،
 # ومش بيلمس أي حاجة تانية في الشامل (القاعدة، السلف والمديونيات، التأمين...).
 import sys, json, re, datetime
 
 perf_html, shamel_html, out_path = sys.argv[1:4]
+extract_path = sys.argv[4] if len(sys.argv) > 4 else None
+import importlib.util, os
 
 def load_perf(p):
     s = open(p, encoding='utf8').read()
@@ -67,7 +72,15 @@ if not months: sys.exit('ERROR: نظام الأداء فاضي')
 ym = months[-1]; M = P['months'][ym]
 y, mo = map(int, ym.split('-'))
 last = max([r[0] for r in M.get('kd', [])] + [r[0] for r in M.get('hd', [])] + [0])
-accs = accounts(M)
+EX = json.load(open(extract_path)) if extract_path else None
+def from_extract(e):
+    return [dict(p=a['p'], id=a['id'], iq=a['iq'], name=a['name'], orders=a['orders'], level=a['level'], city=a['city'], sup=a['sup'],
+                 dayList=a['dayList'], hours=a['hours'], km=a['dist'], wallet=a['wallet']) for a in e['accounts']]
+if EX is not None:
+    if ym not in EX['months']: sys.exit('ERROR: ملف الاستخراج مافيهوش آخر شهر في نظام الأداء')
+    accs = from_extract(EX['months'][ym])
+else:
+    accs = accounts(M)
 
 s = open(shamel_html, encoding='utf8').read()
 m = re.search(r'window\.__EMBED_JSON__=("(?:[^"\\]|\\.)*");', s)
@@ -84,31 +97,62 @@ if newMonth and perf.get('monthYm') is not None and perf.get('byIq'):
     perf['prev'] = {'byIq': perf['byIq'], 'monthYm': perf['monthYm'], 'lastDate': perf.get('lastDate'), 'dates': perf.get('dates'), 'count': perf.get('count')}
     if perf.get('debtYm') is None: perf['debtYm'] = perf['monthYm']
     perf.pop('src', None); perf['dates'] = {'H': None, 'K': None}
-by = {} if newMonth else perf.get('byIq', {})
 CO = {'k': 'كيتا', 'h': 'هنجر'}
-upd = add = 0
-for x in accs:
-    lst = by.setdefault(x['iq'], [])
-    e = next((a for a in lst if str(a.get('id')) == str(x['id'])), None)
-    rec = dict(company=CO[x['p']], orders=x['orders'], level=x['level'] or '', id=x['id'], name=x['name'], city=x['city'] or '', supervisor=x['sup'] or '',
-               days=len(x['dayList']), dayList=x['dayList'], km=x['km'] if x['p'] == 'h' else None, hours=x['hours'], wallet=x.get('wallet') if x['p'] == 'h' else None)
-    if e is None:
-        lst.append(rec); add += 1
-    else:
-        before = json.dumps(e, sort_keys=True, ensure_ascii=False)
-        # حساب اتحدّث يدوي بأرقام أحدث (asOf بعد آخر يوم في نظام الأداء، زي شيت رواتب آخر الشهر) → مانرجّعش طلباته لورا
-        sysLast = datetime.date(y, mo, last).isoformat() if last else ''
-        if (e.get('asOf') or {}).get('__d', '')[:10] > sysLast and x['orders'] <= (e.get('orders') or 0):
-            continue
-        for k in ('orders', 'level', 'days', 'dayList', 'hours', 'km', 'wallet'):
-            if rec[k] is not None and rec[k] != '': e[k] = rec[k]
-        for k in ('city', 'supervisor', 'name'):
-            if not e.get(k) and rec[k]: e[k] = rec[k]
-        if json.dumps(e, sort_keys=True, ensure_ascii=False) != before: upd += 1
+base = lambda i: re.sub(r'[a-z]+$', '', str(i), flags=re.I)
+
+def merge(by, accs, sysLast, prune):
+    upd = add = rem = 0
+    for x in accs:
+        lst = by.setdefault(x['iq'], [])
+        e = next((a for a in lst if str(a.get('id')) == str(x['id'])), None)
+        if e is None:  # نفس الحساب متسجل برقم من غير حرف الجزء (1445353 بدل 1445353a)
+            e = next((a for a in lst if a.get('company') == CO[x['p']] and base(a.get('id')) == base(x['id']) and not any(str(z['id']) == str(a.get('id')) and z['iq'] == x['iq'] for z in accs)), None)
+            if e is not None: e['id'] = x['id']
+        rec = dict(company=CO[x['p']], orders=x['orders'], level=x['level'] or '', id=x['id'], name=x['name'], city=x['city'] or '', supervisor=x['sup'] or '',
+                   days=len(x['dayList']), dayList=x['dayList'], km=x['km'] if x['p'] == 'h' else None, hours=x['hours'], wallet=x.get('wallet') if x['p'] == 'h' else None)
+        if e is None:
+            lst.append(rec); add += 1
+        else:
+            before = json.dumps(e, sort_keys=True, ensure_ascii=False)
+            # حساب اتحدّث يدوي بأرقام أحدث (asOf بعد آخر يوم في نظام الأداء، زي شيت رواتب آخر الشهر) → مانرجّعش طلباته لورا
+            if (e.get('asOf') or {}).get('__d', '')[:10] > sysLast and x['orders'] <= (e.get('orders') or 0):
+                continue
+            for k in ('orders', 'level', 'days', 'dayList', 'hours', 'km', 'wallet'):
+                if rec[k] is not None and rec[k] != '': e[k] = rec[k]
+            for k in ('city', 'supervisor', 'name'):
+                if not e.get(k) and rec[k]: e[k] = rec[k]
+            if json.dumps(e, sort_keys=True, ensure_ascii=False) != before: upd += 1
+    if prune:  # أي حساب كيتا/هنجر مش موجود في نظام الأداء (زي حساب اتقسم على أكتر من مندوب) يتشال، إلا لو متحدّث يدوي بعد آخر يوم
+        keep = {(x['iq'], str(x['id'])) for x in accs}
+        for iq in list(by):
+            n0 = len(by[iq])
+            by[iq] = [a for a in by[iq] if a.get('company') not in ('كيتا', 'هنجر') or (iq, str(a.get('id'))) in keep or (a.get('asOf') or {}).get('__d', '')[:10] > sysLast]
+            rem += n0 - len(by[iq])
+            if not by[iq]: del by[iq]
+    return upd, add, rem
+
+sysLast = datetime.date(y, mo, last).isoformat() if last else ''
+by = {} if newMonth else perf.get('byIq', {})
+upd, add, rem = merge(by, accs, sysLast, EX is not None)
+pupd = padd = prem = 0
+pv = perf.get('prev') or {}
+if EX is not None and pv.get('byIq') and pv.get('monthYm') is not None and not pv.get('closed'):
+    pym = f"{pv['monthYm'] // 12}-{pv['monthYm'] % 12 + 1:02d}"
+    if pym in EX['months']:
+        pl = EX['months'][pym].get('lastDay') or 31
+        pupd, padd, prem = merge(pv['byIq'], from_extract(EX['months'][pym]), f"{pym}-{int(pl):02d}", True)
+        pv['count'] = sum(len(v) for v in pv['byIq'].values())
+
+def verify(D):
+    if EX is None: return
+    spec = importlib.util.spec_from_file_location('cmp', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'compare_perf_shamel.py'))
+    tmp = out_path + '.verify.json'; json.dump(D, open(tmp + '.in.json', 'w'), ensure_ascii=False)
+    sys.argv = ['cmp', extract_path, tmp + '.in.json', tmp]
+    spec.loader.exec_module(importlib.util.module_from_spec(spec))
 oldLast = (perf.get('lastDate') or {}).get('__d', '')
 newLast = datetime.date(y, mo, last).isoformat() + 'T00:00:00.000Z' if last else oldLast
-if not newMonth and upd == 0 and add == 0 and newLast <= oldLast:
-    print('UNCHANGED'); sys.exit(0)
+if not newMonth and upd == 0 and add == 0 and rem == 0 and pupd + padd + prem == 0 and newLast <= oldLast:
+    print('UNCHANGED'); verify(D); sys.exit(0)
 perf['byIq'] = by; perf['monthYm'] = mym
 if newLast > oldLast or newMonth: perf['lastDate'] = {'__d': newLast}
 perf['count'] = sum(len(v) for v in by.values())
@@ -119,4 +163,5 @@ inner = json.dumps(D, ensure_ascii=False, separators=(',', ':'))
 js = json.dumps(inner, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
 s2 = s[:m.start(1)] + js + s[m.end(1):]
 open(out_path, 'w', encoding='utf8').write(s2)
-print(f'SYNCED month={ym} lastDay={last} updated={upd} added={add} accounts={perf["count"]}')
+print(f'SYNCED month={ym} lastDay={last} updated={upd} added={add} removed={rem} prevUpdated={pupd + padd + prem} accounts={perf["count"]}')
+verify(D)
