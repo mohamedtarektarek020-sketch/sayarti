@@ -205,7 +205,9 @@ bdi{unicode-bidi:isolate}
       <div class="ibbox"><label for="uIban" data-t="uIbL">🏦 الآيبان (اختياري — فقط إذا تغيّر)</label><div class="hint" id="uIbNow"></div>
         <input id="uIban" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="34" placeholder="SA00 0000 0000 0000 0000 0000" style="text-align:left;letter-spacing:.5px"><div class="hint" id="uIbBank"></div><div class="hint" data-t="ibMine">يجب أن يكون الآيبان باسمك.</div></div>
       <label for="uPh" data-t="uPhL">📱 رقم الجوال للتواصل</label><input id="uPh" type="tel" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" dir="ltr">
-      <div class="hint" data-t="uPhHint">رقم سعودي (05xxxxxxxx)، أو رقم دولي يبدأ بمفتاح الدولة مثل 967xxxxxxxxx.</div>
+      <div class="hint" data-t="uPhHint">رقم جوال سعودي (05xxxxxxxx).</div>
+      <label for="uPh2" data-t="uPh2L">📞 رقم جوال إضافي (اختياري)</label><input id="uPh2" type="tel" inputmode="tel" maxlength="18" placeholder="967xxxxxxxxx" dir="ltr">
+      <div class="hint" data-t="uPh2Hint">رقم للتواصل معك أثناء الإجازة، ويمكن أن يكون من بلدك؛ اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx أو 20xxxxxxxxxx).</div>
       <label class="chk"><input type="checkbox" id="uOk"> <span data-t="uAgree">أقر بأن الصور والبيانات المرفقة صحيحة وتخصني.</span></label>
       <button class="main" id="uSend" type="button" data-t="uSend">إرسال التحديث</button>
       <div class="err" id="uErr"></div>
@@ -336,7 +338,9 @@ const L = {
   uSelfHint: ["صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.", "A clear photo of your face, no sunglasses or face cover.", "মুখের পরিষ্কার ছবি, সানগ্লাস বা মুখ ঢাকা ছাড়া।"],
   uIbL: ["🏦 الآيبان (اختياري — فقط إذا تغيّر)", "🏦 IBAN (optional — only if it changed)", "🏦 IBAN (ঐচ্ছিক — শুধু বদলালে)"],
   uPhL: ["📱 رقم الجوال للتواصل", "📱 Contact mobile number", "📱 যোগাযোগের মোবাইল নম্বর"],
-  uPhHint: ["رقم سعودي (05xxxxxxxx)، أو رقم دولي يبدأ بمفتاح الدولة مثل 967xxxxxxxxx.", "A Saudi number (05xxxxxxxx), or an international number starting with the country code, e.g. 967xxxxxxxxx.", "সৌদি নম্বর (05xxxxxxxx), অথবা দেশের কোডসহ আন্তর্জাতিক নম্বর, যেমন 967xxxxxxxxx।"],
+  uPhHint: ["رقم جوال سعودي (05xxxxxxxx).", "A Saudi mobile number (05xxxxxxxx).", "সৌদি মোবাইল নম্বর (05xxxxxxxx)।"],
+  uPh2L: ["📞 رقم جوال إضافي (اختياري)", "📞 Additional phone (optional)", "📞 অতিরিক্ত ফোন নম্বর (ঐচ্ছিক)"],
+  uPh2Hint: ["رقم للتواصل معك أثناء الإجازة، ويمكن أن يكون من بلدك؛ اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx أو 20xxxxxxxxxx).", "A number to reach you while on leave — it can be from your home country; write it with the country code (e.g. 967xxxxxxxxx or 20xxxxxxxxxx).", "ছুটিতে থাকার সময় যোগাযোগের নম্বর — নিজ দেশের হতে পারে; দেশের কোডসহ লিখুন (যেমন 8801xxxxxxxxx)।"],
   uAgree: ["أقر بأن الصور والبيانات المرفقة صحيحة وتخصني.", "I confirm the photos and details are correct and belong to me.", "আমি নিশ্চিত করছি যে ছবি ও তথ্য সঠিক এবং আমার নিজের।"],
   uSend: ["إرسال التحديث", "Send update", "হালনাগাদ পাঠান"],
   updNowBtn: ["تحديث بياناتي الآن", "Update my details now", "এখনই তথ্য হালনাগাদ করুন"],
@@ -360,7 +364,8 @@ const L = {
   e_licexp: ["أدخل تاريخ انتهاء الرخصة.", "Enter the licence expiry date.", "লাইসেন্সের মেয়াদ শেষের তারিখ দিন।"],
   e_selfiepdf: ["الصورة الشخصية يجب أن تكون صورة وليست ملف PDF.", "The selfie must be a photo, not a PDF.", "সেলফি অবশ্যই ছবি হতে হবে, PDF নয়।"],
   e_updday: ["لقد أرسلت تحديثين لبياناتك اليوم — يمكنك المحاولة غدًا.", "You sent two updates today — please try tomorrow.", "আজ দুইবার হালনাগাদ পাঠিয়েছেন — আগামীকাল চেষ্টা করুন।"],
-  e_uphone: ["أدخل رقم جوال صحيحًا: 05xxxxxxxx أو رقمًا دوليًا يبدأ بمفتاح الدولة.", "Enter a valid number: 05xxxxxxxx or an international number with the country code.", "সঠিক নম্বর দিন: 05xxxxxxxx অথবা দেশের কোডসহ আন্তর্জাতিক নম্বর।"],
+  e_uphone: ["أدخل رقم جوال سعوديًا صحيحًا (05xxxxxxxx).", "Enter a valid Saudi mobile number (05xxxxxxxx).", "সঠিক সৌদি মোবাইল নম্বর দিন (05xxxxxxxx)।"],
+  e_uphone2: ["رقم الجوال الإضافي غير صحيح — اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx).", "The additional number is not valid — write it with the country code (e.g. 967xxxxxxxxx).", "অতিরিক্ত নম্বরটি সঠিক নয় — দেশের কোডসহ লিখুন।"],
   "جديد": ["جديد", "New", "নতুন"], "تحت المراجعة": ["تحت المراجعة", "Under review", "পর্যালোচনাধীন"], "تمت الموافقة": ["تمت الموافقة", "Approved", "অনুমোদিত"],
   "مرفوض": ["مرفوض", "Rejected", "প্রত্যাখ্যাত"], "تم الحل": ["تم الحل", "Resolved", "সমাধান হয়েছে"],
   noReqs: ["لم تقدم أي طلبات حتى الآن.", "You have not sent any requests yet.", "আপনি এখনও কোনো আবেদন করেননি।"],
@@ -623,9 +628,9 @@ function updPaint() {
 }
 async function loadProf() {
   if (!API || !IQ) return;
-  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
+  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; const sa = /^05\d{8}$/.test(uPhClean(PROF.ph || "")); if (PROF.ph && sa && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; if (!$("uPh2").dataset.typed) $("uPh2").value = PROF.ph2 || (PROF.ph && !sa ? PROF.ph : ""); updPaint(); } catch (e) {}
 }
-function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
+function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; delete $("uPh2").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
 async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
@@ -646,6 +651,7 @@ document.addEventListener("click", e => {
 });
 Object.keys(UID).forEach(k => $(UID[k] + "F").addEventListener("change", e => { pickDoc(k, e.target.files[0]); e.target.value = ""; }));
 $("uPh").addEventListener("input", () => { $("uPh").dataset.typed = "1"; });
+$("uPh2").addEventListener("input", () => { $("uPh2").dataset.typed = "1"; });
 $("uIban").addEventListener("input", () => { err("uErr", ""); const x = ibClean($("uIban").value); $("uIbBank").textContent = x.length >= 6 ? (ibBank(x) + (x.length === 24 ? (ibOk(x) ? T("ibGood") : T("ibBad")) : "")) : ""; });
 const uPhClean = v => { let s = toLatin(v).replace(/[^\d+]/g, "").replace(/^\+/, "").replace(/^00/, ""); if (/^5\d{8}$/.test(s)) s = "0" + s; if (/^9665\d{8}$/.test(s)) s = "0" + s.slice(3); return s; };
 const uPhOk = s => /^05\d{8}$/.test(s) || (/^\d{9,15}$/.test(s) && !/^0/.test(s));
@@ -654,12 +660,14 @@ $("uSend").onclick = () => {
   const ibRaw = $("uIban").value.trim(), ib = ibClean(ibRaw);
   if (ibRaw && !ibOk(ib)) return err("uErr", T("e_ibFmt"));
   const ph = uPhClean($("uPh").value);
-  if (!uPhOk(ph)) return err("uErr", T("e_uphone"));
+  if (!/^05\d{8}$/.test(ph)) return err("uErr", T("e_uphone"));
+  const ph2 = uPhClean($("uPh2").value); if (ph2 && !uPhOk(ph2)) return err("uErr", T("e_uphone2"));
+  const ph2Changed = ph2 !== uPhClean((PROF && PROF.ph2) || "");
   const oldPh = uPhClean((PROF && PROF.ph) || (ME && ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : "")), phChanged = ph !== oldPh;
   const docs = {}; for (const k in UPDF) if (UPDF[k]) docs[k] = { t: UPDF[k].t, d: UPDF[k].d };
-  if (!Object.keys(docs).length && !ib && !phChanged) return err("uErr", T("e_updnone"));
+  if (!Object.keys(docs).length && !ib && !phChanged && !ph2Changed) return err("uErr", T("e_updnone"));
   if (!$("uOk").checked) return err("uErr", T("e_uagree"));
-  const p = Object.assign(payload("تحديث بيانات"), { docs, phone: ph, phoneChanged: phChanged });
+  const p = Object.assign(payload("تحديث بيانات"), { docs, phone: ph, phoneChanged: phChanged, phone2: ph2, phone2Changed: ph2Changed });
   if (ib) Object.assign(p, { iban: ib, bank: ibBank(ib), holder: ME.n || "" });
   send(p, $("uSend"), "uErr");
 };

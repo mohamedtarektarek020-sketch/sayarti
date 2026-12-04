@@ -278,11 +278,11 @@ $("profXl").onclick = async () => {
   try { const j = await call({ action: "admin_profiles" }); if (!j.ok) throw 0;
     const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), d15 = new Date(Date.now() + 3 * 36e5 + 15 * 864e5).toISOString().slice(0, 10);
     const st = (has, exp) => !has ? "غير مسجلة" : !exp ? "مسجلة" : exp < today ? "منتهية" : exp <= d15 ? "تنتهي خلال 15 يومًا" : "سارية";
-    const H = ["رقم الإقامة", "الاسم", "الجوال", "الآيبان", "البنك", "صورة الإقامة", "انتهاء الإقامة", "حالة الإقامة", "تحديث الإقامة", "صورة الرخصة", "انتهاء الرخصة", "حالة الرخصة", "تحديث الرخصة", "الصورة الشخصية", "تحديث الصورة", "صورة الجواز", "تحديث الجواز", "آخر تحديث", "رقم آخر طلب"];
+    const H = ["رقم الإقامة", "الاسم", "الجوال", "جوال إضافي (للإجازة)", "الآيبان", "البنك", "صورة الإقامة", "انتهاء الإقامة", "حالة الإقامة", "تحديث الإقامة", "صورة الرخصة", "انتهاء الرخصة", "حالة الرخصة", "تحديث الرخصة", "الصورة الشخصية", "تحديث الصورة", "صورة الجواز", "تحديث الجواز", "آخر تحديث", "رقم آخر طلب"];
     const d90 = new Date(Date.now() + 3 * 36e5 - 90 * 864e5).toISOString().slice(0, 10);
-    const rows = j.list.map(r => [r.iq, r.name, r.ph, r.iban, r.bank, r.iqImg ? "✔" : "—", r.iqExp, r.iqImg && !r.iqExp && r.iqAt && r.iqAt < d90 ? "قديمة (أكثر من 3 أشهر)" : st(r.iqImg, r.iqExp), r.iqAt, r.licImg ? "✔" : "—", r.licExp, st(r.licImg, r.licExp), r.licAt, r.selfie ? "✔" : "—", r.selfAt, r.passImg ? "✔" : "—", r.passAt || "", r.at, r.no]);
+    const rows = j.list.map(r => [r.iq, r.name, r.ph, r.ph2 || "", r.iban, r.bank, r.iqImg ? "✔" : "—", r.iqExp, r.iqImg && !r.iqExp && r.iqAt && r.iqAt < d90 ? "قديمة (أكثر من 3 أشهر)" : st(r.iqImg, r.iqExp), r.iqAt, r.licImg ? "✔" : "—", r.licExp, st(r.licImg, r.licExp), r.licAt, r.selfie ? "✔" : "—", r.selfAt, r.passImg ? "✔" : "—", r.passAt || "", r.at, r.no]);
     const ws = XLSX.utils.aoa_to_sheet([H].concat(rows)); ws["!cols"] = H.map(h => ({ wch: /الاسم/.test(h) ? 34 : /الآيبان/.test(h) ? 28 : 16 }));
-    const R = XLSX.utils.decode_range(ws["!ref"]); H.forEach((h, c) => { if (/الإقامة$|الجوال|الآيبان/.test(h)) for (let r = 1; r <= R.e.r; r++) { const x = ws[XLSX.utils.encode_cell({ r, c })]; if (x) { x.t = "s"; x.v = String(x.v); } } });
+    const R = XLSX.utils.decode_range(ws["!ref"]); H.forEach((h, c) => { if (/الإقامة$|الجوال|جوال|الآيبان/.test(h)) for (let r = 1; r <= R.e.r; r++) { const x = ws[XLSX.utils.encode_cell({ r, c })]; if (x) { x.t = "s"; x.v = String(x.v); } } });
     ws["!autofilter"] = { ref: ws["!ref"] }; const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "بيانات المناديب");
     XLSX.writeFile(wb, "بيانات المناديب " + today + ".xlsx"); toast("تم تنزيل " + rows.length + " مندوب");
   } catch (x) { toast("تعذّر التنزيل — يرجى المحاولة مرة أخرى"); }

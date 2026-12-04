@@ -248,7 +248,7 @@ function adminUpdate_(b, role, who) {
  * كل تحديث بيتسجل كطلب في «الطلبات» (رقمه بيبدأ بـ U) علشان الإدارة تراجعه وترد،
  * وآخر بيانات لكل مندوب بتتحفظ في شيت «بيانات المناديب» (صف واحد لكل إقامة) — والمندوب يقدر يحدّثها في أي وقت */
 const PROF_SHEET = 'بيانات المناديب';
-const PROF_HEAD = ['رقم الإقامة', 'الاسم', 'الجوال', 'الآيبان', 'البنك', 'صورة الإقامة', 'تاريخ انتهاء الإقامة', 'تحديث الإقامة', 'صورة الرخصة', 'تاريخ انتهاء الرخصة', 'تحديث الرخصة', 'الصورة الشخصية', 'تحديث الصورة', 'آخر تحديث', 'رقم آخر طلب', 'رمز التحقق', 'صورة الجواز', 'تحديث الجواز'];
+const PROF_HEAD = ['رقم الإقامة', 'الاسم', 'الجوال', 'الآيبان', 'البنك', 'صورة الإقامة', 'تاريخ انتهاء الإقامة', 'تحديث الإقامة', 'صورة الرخصة', 'تاريخ انتهاء الرخصة', 'تحديث الرخصة', 'الصورة الشخصية', 'تحديث الصورة', 'آخر تحديث', 'رقم آخر طلب', 'رمز التحقق', 'صورة الجواز', 'تحديث الجواز', 'جوال إضافي (للإجازة)'];
 const DOC_KINDS = [['iqama', 'صورة الإقامة'], ['license', 'صورة الرخصة'], ['selfie', 'الصورة الشخصية'], ['passport', 'صورة الجواز']];
 const dateOk_ = s => /^(20[2-4]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s || ''));
 const phoneOk_ = s => /^05\d{8}$/.test(s) || /^\d{9,15}$/.test(s) && !/^0/.test(s);
@@ -262,11 +262,13 @@ function updCheck_(b) {
   if (iqExp && !dateOk_(iqExp)) return { ok: false, err: 'iqexp' };
   if (licExp && !dateOk_(licExp)) return { ok: false, err: 'licexp' };
   const phone = String(b.phone || '').replace(/\D/g, '');
-  if (phone && !phoneOk_(phone)) return { ok: false, err: 'phone' };
+  if (phone && !/^05\d{8}$/.test(phone)) return { ok: false, err: 'phone' };
+  const phone2 = String(b.phone2 || '').replace(/\D/g, ''), ph2Changed = !!b.phone2Changed;
+  if (phone2 && !phoneOk_(phone2)) return { ok: false, err: 'uphone2' };
   const what = kinds.map(k => ({ iqama: 'الإقامة', license: 'الرخصة', selfie: 'الصورة الشخصية', passport: 'الجواز' }[k]));
-  if (b.iban) what.push('الآيبان'); if (phone && b.phoneChanged) what.push('رقم الجوال');
+  if (b.iban) what.push('الآيبان'); if (phone && b.phoneChanged) what.push('رقم الجوال'); if (ph2Changed) what.push('الجوال الإضافي');
   if (!what.length) return { ok: false, err: 'updnone' };
-  return { ok: true, list, kinds, iqExp, licExp, phone, reason: what.join('، ') };
+  return { ok: true, list, kinds, iqExp, licExp, phone, phone2, ph2Changed, reason: what.join('، ') };
 }
 function updDetails_(u, iban, b) {
   const L = [];
@@ -276,6 +278,7 @@ function updDetails_(u, iban, b) {
   if (u.kinds.indexOf('passport') >= 0) L.push('صورة جواز السفر');
   if (iban) L.push('الآيبان: ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + clean_(b.bank, 60) + ') — باسم المندوب');
   if (u.phone && b.phoneChanged) L.push('رقم الجوال للتواصل: ' + u.phone);
+  if (u.ph2Changed) L.push('الجوال الإضافي (للإجازة): ' + (u.phone2 || 'حُذف'));
   return L.join('\n');
 }
 function profSheet_() {
@@ -296,6 +299,7 @@ function saveProfile_(iq, name, tok, u, ids, iban, bank, phone, no) {
     if (k === 'license') { row[8] = 'صورة الرخصة | ' + id; row[9] = u.licExp ? "'" + u.licExp : ''; row[10] = now; }
     if (k === 'selfie') { row[11] = 'الصورة الشخصية | ' + id; row[12] = now; }
     if (k === 'passport') { row[16] = 'صورة الجواز | ' + id; row[17] = now; } });
+  if (u.ph2Changed) row[18] = u.phone2 ? "'" + u.phone2 : '';
   row[13] = now; row[14] = no; row[15] = tok;
   if (i >= 0) sh.getRange(i + 2, 1, 1, PROF_HEAD.length).setValues([row]); else sh.appendRow(row);
 }
@@ -306,13 +310,13 @@ function prof_(iq, tok) {
   const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return null;
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().find(x => String(x[0]) === iq); if (!r || String(r[15]) !== tok) return null;
   const ib = String(r[3] || '');
-  return { ph: String(r[2] || ''), ib4: ib ? ib.slice(-4) : '', iq: r[5] ? { id: idOf_(r[5]), exp: ymd_(r[6]), at: ymd_(r[7]) } : null,
+  return { ph: String(r[2] || ''), ph2: String(r[18] || ''), ib4: ib ? ib.slice(-4) : '', iq: r[5] ? { id: idOf_(r[5]), exp: ymd_(r[6]), at: ymd_(r[7]) } : null,
     lic: r[8] ? { id: idOf_(r[8]), exp: ymd_(r[9]), at: ymd_(r[10]) } : null, self: r[11] ? { id: idOf_(r[11]), at: ymd_(r[12]) } : null, pass: r[16] ? { id: idOf_(r[16]), at: ymd_(r[17]) } : null, at: ymd_(r[13]) };
 }
 // كل بيانات المناديب للإدارة (إكسل) — من غير الصور نفسها
 function profiles_() {
   const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return { ok: true, list: [] };
-  return { ok: true, list: sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().filter(r => r[0]).map(r => ({ iq: String(r[0]), name: r[1], ph: String(r[2] || ''), iban: String(r[3] || ''), bank: r[4],
+  return { ok: true, list: sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().filter(r => r[0]).map(r => ({ iq: String(r[0]), name: r[1], ph: String(r[2] || ''), ph2: String(r[18] || ''), iban: String(r[3] || ''), bank: r[4],
     iqImg: !!r[5], iqExp: ymd_(r[6]), iqAt: ymd_(r[7]), licImg: !!r[8], licExp: ymd_(r[9]), licAt: ymd_(r[10]), selfie: !!r[11], selfAt: ymd_(r[12]), passImg: !!r[16], passAt: ymd_(r[17]), at: ymd_(r[13]), no: r[14] })) };
 }
 
