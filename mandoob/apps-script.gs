@@ -260,7 +260,7 @@ function updCheck_(b) {
     c.list[0].n = lbl; list.push(c.list[0]); kinds.push(k); }
   const iqExp = String(b.iqExp || ''), licExp = String(b.licExp || '');
   if (kinds.indexOf('iqama') >= 0 && !dateOk_(iqExp)) return { ok: false, err: 'iqexp' };
-  if (kinds.indexOf('license') >= 0 && !dateOk_(licExp)) return { ok: false, err: 'licexp' };
+  if (licExp && !dateOk_(licExp)) return { ok: false, err: 'licexp' };
   const phone = String(b.phone || '').replace(/\D/g, '');
   if (phone && !phoneOk_(phone)) return { ok: false, err: 'phone' };
   const what = kinds.map(k => ({ iqama: 'الإقامة', license: 'الرخصة', selfie: 'الصورة الشخصية' }[k]));
@@ -271,7 +271,7 @@ function updCheck_(b) {
 function updDetails_(u, iban, b) {
   const L = [];
   if (u.kinds.indexOf('iqama') >= 0) L.push('صورة الإقامة الرقمية (أبشر) — تنتهي في ' + u.iqExp);
-  if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة الرقمية (أبشر) — تنتهي في ' + u.licExp);
+  if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة الرقمية (أبشر)' + (u.licExp ? ' — تنتهي في ' + u.licExp : ''));
   if (u.kinds.indexOf('selfie') >= 0) L.push('صورة شخصية جديدة');
   if (iban) L.push('الآيبان: ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + clean_(b.bank, 60) + ') — باسم المندوب');
   if (u.phone && b.phoneChanged) L.push('رقم الجوال للتواصل: ' + u.phone);
@@ -291,7 +291,7 @@ function saveProfile_(iq, name, tok, u, ids, iban, bank, phone, no) {
   if (iban) { row[3] = "'" + iban; row[4] = bank; }
   u.kinds.forEach((k, j) => { const id = ids[j]; if (!id) return;
     if (k === 'iqama') { row[5] = 'صورة الإقامة | ' + id; row[6] = "'" + u.iqExp; row[7] = now; }
-    if (k === 'license') { row[8] = 'صورة الرخصة | ' + id; row[9] = "'" + u.licExp; row[10] = now; }
+    if (k === 'license') { row[8] = 'صورة الرخصة | ' + id; row[9] = u.licExp ? "'" + u.licExp : ''; row[10] = now; }
     if (k === 'selfie') { row[11] = 'الصورة الشخصية | ' + id; row[12] = now; } });
   row[13] = now; row[14] = no; row[15] = tok;
   if (i >= 0) sh.getRange(i + 2, 1, 1, PROF_HEAD.length).setValues([row]); else sh.appendRow(row);

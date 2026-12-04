@@ -195,8 +195,7 @@ bdi{unicode-bidi:isolate}
         <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div>
         <label for="uIqExp" data-t="uIqExp">تاريخ انتهاء الإقامة (ميلادي)</label><input id="uIqExp" type="date" dir="ltr"></div>
       <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
-        <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div>
-        <label for="uLicExp" data-t="uLicExp">تاريخ انتهاء الرخصة (ميلادي)</label><input id="uLicExp" type="date" dir="ltr"></div>
+        <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div></div>
       <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
         <input type="file" id="uSelfF" accept="image/*" capture="user" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">🤳 التقاط صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
         <div class="hint" data-t="uSelfHint">صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.</div></div>
@@ -610,7 +609,7 @@ async function loadProf() {
   if (!API || !IQ) return;
   try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
 }
-function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIqExp", "uLicExp", "uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
+function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIqExp", "uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
 async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
@@ -637,7 +636,6 @@ const uPhOk = s => /^05\d{8}$/.test(s) || (/^\d{9,15}$/.test(s) && !/^0/.test(s)
 $("uSend").onclick = () => {
   err("uErr", "");
   if (UPDF.iqama && !$("uIqExp").value) return err("uErr", T("e_iqexp"));
-  if (UPDF.license && !$("uLicExp").value) return err("uErr", T("e_licexp"));
   const ibRaw = $("uIban").value.trim(), ib = ibClean(ibRaw);
   if (ibRaw && !ibOk(ib)) return err("uErr", T("e_ibFmt"));
   const ph = uPhClean($("uPh").value);
@@ -646,7 +644,7 @@ $("uSend").onclick = () => {
   const docs = {}; for (const k in UPDF) if (UPDF[k]) docs[k] = { t: UPDF[k].t, d: UPDF[k].d };
   if (!Object.keys(docs).length && !ib && !phChanged) return err("uErr", T("e_updnone"));
   if (!$("uOk").checked) return err("uErr", T("e_agree"));
-  const p = Object.assign(payload("تحديث بيانات"), { docs, iqExp: UPDF.iqama ? $("uIqExp").value : "", licExp: UPDF.license ? $("uLicExp").value : "", phone: ph, phoneChanged: phChanged });
+  const p = Object.assign(payload("تحديث بيانات"), { docs, iqExp: UPDF.iqama ? $("uIqExp").value : "", phone: ph, phoneChanged: phChanged });
   if (ib) Object.assign(p, { iban: ib, bank: ibBank(ib), holder: ME.n || "" });
   send(p, $("uSend"), "uErr");
 };
