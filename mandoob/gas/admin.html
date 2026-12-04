@@ -88,7 +88,7 @@ bdi{unicode-bidi:isolate}
 .list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;max-width:860px;margin-inline:auto}
 @media (max-width:400px){.list{grid-template-columns:1fr}}
 .rq{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
-.rq.t-s{border-top:4px solid var(--money)} .rq.t-c{border-top:4px solid var(--warn)} .rq.t-b{border-top:4px solid var(--good)}
+.rq.t-s{border-top:4px solid var(--money)} .rq.t-c{border-top:4px solid var(--warn)} .rq.t-b{border-top:4px solid var(--good)} .rq.t-u{border-top:4px solid var(--accent)}
 .rq .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .rq .nm{font-weight:800;font-size:16.5px;line-height:1.4}
 .rq .mt{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.7}
@@ -129,11 +129,11 @@ bdi{unicode-bidi:isolate}
   </section>
   <section id="vMain" class="hidden">
     <div class="card lift"><div class="who"><div><div class="nm">الطلبات</div><div class="meta" id="upd"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="refBtn" type="button">↻ تحديث</button><button class="ghost" id="xlBtn" type="button">⬇ إكسل</button><button class="ghost" id="advXl" type="button">💰 كل السلف إكسل</button><button class="ghost" id="outBtn" type="button">خروج</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="refBtn" type="button">↻ تحديث</button><button class="ghost" id="xlBtn" type="button">⬇ إكسل</button><button class="ghost" id="advXl" type="button">💰 كل السلف إكسل</button><button class="ghost" id="profXl" type="button">🪪 بيانات المناديب إكسل</button><button class="ghost" id="outBtn" type="button">خروج</button></div></div>
       <div class="kp" id="kp"></div></div>
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
-      <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>آيبان</option></select>
+      <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>آيبان</option><option>تحديث بيانات</option></select>
       <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option></select>
       <select id="fp" aria-label="المشرف"><option value="">كل المشرفين</option></select>
     </div>
@@ -168,6 +168,7 @@ async function load(silent) {
     if (ROLE === "legal" || ROLE === "hr") { $("ft").value = "شكوى"; $("ft").disabled = true; }
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
     $("advXl").classList.toggle("hidden", ROLE === "legal" || ROLE === "hr");
+    $("profXl").classList.toggle("hidden", ROLE !== "admin" && ROLE !== "view");
     $("vLogin").classList.add("hidden"); $("vMain").classList.remove("hidden");
     $("upd").textContent = (ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     const sups = [...new Set(LIST.map(r => r.sup).filter(Boolean))].sort();
@@ -184,12 +185,12 @@ function filtered() {
 function render() {
   const open = LIST.filter(r => r.status === "جديد" || r.status === "تحت المراجعة");
   $("kp").innerHTML = [["طلبات جديدة", LIST.filter(r => r.status === "جديد").length], ["تحت المراجعة", LIST.filter(r => r.status === "تحت المراجعة").length],
-    ["سلف مفتوحة (ريال)", nf(open.filter(r => r.type === "سلفة").reduce((a, r) => a + (Number(r.amount) || 0), 0))], ["شكاوى مفتوحة", open.filter(r => r.type === "شكوى").length]]
+    ["سلف مفتوحة (ريال)", nf(open.filter(r => r.type === "سلفة").reduce((a, r) => a + (Number(r.amount) || 0), 0))], ["شكاوى مفتوحة", open.filter(r => r.type === "شكوى").length], ["تحديثات بيانات جديدة", open.filter(r => r.type === "تحديث بيانات").length]]
     .map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
   const L = filtered();
-  $("list").innerHTML = L.length ? L.map(r => `<div class="rq ${r.type === "سلفة" ? "t-s" : r.type === "آيبان" ? "t-b" : "t-c"}" data-no="${esc(r.no)}">
+  $("list").innerHTML = L.length ? L.map(r => `<div class="rq ${r.type === "سلفة" ? "t-s" : r.type === "آيبان" ? "t-b" : r.type === "تحديث بيانات" ? "t-u" : "t-c"}" data-no="${esc(r.no)}">
     <div class="top"><div><div class="nm">${esc(r.name)}</div><div class="mt">إقامة <bdi dir="ltr">${esc(r.iq)}</bdi> · جوال <bdi dir="ltr">${esc(r.phone)}</bdi><br>${esc(r.acc)}${r.sup ? " · المشرف: " + esc(r.sup) : ""}</div></div><span class="pill ${ST[r.status] || "s-new"}">${esc(r.status)}</span></div>
-    <div class="what">${r.type === "سلفة" ? "💰 سلفة " + nf(r.amount) + " ريال — " + esc(r.reason) : r.type === "آيبان" ? "🏦 آيبان — " + esc(r.reason) : "📝 شكوى — " + esc(r.reason)}</div>
+    <div class="what">${r.type === "سلفة" ? "💰 سلفة " + nf(r.amount) + " ريال — " + esc(r.reason) : r.type === "آيبان" ? "🏦 آيبان — " + esc(r.reason) : r.type === "تحديث بيانات" ? "🪪 تحديث بيانات — " + esc(r.reason) : "📝 شكوى — " + esc(r.reason)}</div>
     ${r.details ? `<div class="det">${esc(r.details)}</div>` : ""}${r.tr ? `<div class="det tr"><b>🌐 الترجمة للعربي:</b> ${esc(r.tr)}</div>` : ""}${r.ratt && r.ratt.length ? `<div class="atts">📤 مرفقات الرد للمندوب (${r.ratt.length}): ${r.ratt.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}${r.att && r.att.length ? `<div class="atts">📎 المرفقات (${r.att.length}): ${r.att.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}
     <div class="mt">رقم الطلب <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.replied ? ` · آخر رد <bdi dir="ltr">${esc(r.replied)}</bdi>` : ""}</div>
     ${r.by ? `<div class="mt">آخر رد بواسطة: <b>${esc(r.by)}</b></div>` : ""}
@@ -257,6 +258,21 @@ $("list").addEventListener("change", async e => {
 $("goBtn").onclick = () => { PASS = $("pass").value; err(""); load(); };
 $("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("goBtn").click(); });
 $("refBtn").onclick = () => load();
+/* إكسل بيانات المناديب: آخر صورة إقامة ورخصة وسيلفي وآيبان وجوال لكل مندوب، مع حالة انتهاء الإقامة والرخصة */
+$("profXl").onclick = async () => {
+  const b = $("profXl"), lbl = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try { const j = await call({ action: "admin_profiles" }); if (!j.ok) throw 0;
+    const today = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), d15 = new Date(Date.now() + 3 * 36e5 + 15 * 864e5).toISOString().slice(0, 10);
+    const st = (has, exp) => !has ? "غير مسجلة" : !exp ? "مسجلة" : exp < today ? "منتهية" : exp <= d15 ? "تنتهي خلال 15 يومًا" : "سارية";
+    const H = ["رقم الإقامة", "الاسم", "الجوال", "الآيبان", "البنك", "صورة الإقامة", "انتهاء الإقامة", "حالة الإقامة", "تحديث الإقامة", "صورة الرخصة", "انتهاء الرخصة", "حالة الرخصة", "تحديث الرخصة", "الصورة الشخصية", "تحديث الصورة", "آخر تحديث", "رقم آخر طلب"];
+    const rows = j.list.map(r => [r.iq, r.name, r.ph, r.iban, r.bank, r.iqImg ? "✔" : "—", r.iqExp, st(r.iqImg, r.iqExp), r.iqAt, r.licImg ? "✔" : "—", r.licExp, st(r.licImg, r.licExp), r.licAt, r.selfie ? "✔" : "—", r.selfAt, r.at, r.no]);
+    const ws = XLSX.utils.aoa_to_sheet([H].concat(rows)); ws["!cols"] = H.map(h => ({ wch: /الاسم/.test(h) ? 34 : /الآيبان/.test(h) ? 28 : 16 }));
+    const R = XLSX.utils.decode_range(ws["!ref"]); H.forEach((h, c) => { if (/الإقامة$|الجوال|الآيبان/.test(h)) for (let r = 1; r <= R.e.r; r++) { const x = ws[XLSX.utils.encode_cell({ r, c })]; if (x) { x.t = "s"; x.v = String(x.v); } } });
+    ws["!autofilter"] = { ref: ws["!ref"] }; const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "بيانات المناديب");
+    XLSX.writeFile(wb, "بيانات المناديب " + today + ".xlsx"); toast("تم تنزيل " + rows.length + " مندوب");
+  } catch (x) { toast("تعذّر التنزيل — يرجى المحاولة مرة أخرى"); }
+  finally { b.disabled = false; b.textContent = lbl; }
+};
 $("outBtn").onclick = () => { ss.del("tq_admin"); PASS = ""; LIST = []; ROLE = "admin"; $("ft").disabled = false; $("ft").value = ""; $("pass").value = ""; $("vMain").classList.add("hidden"); $("vLogin").classList.remove("hidden"); };
 /* أدوات الإكسيل: فصل الآيبان، تاريخ حقيقي، ترتيب من الأقدم للأحدث، فلتر */
 const ibOf = d => { const m = String(d || "").match(/الآيبان:\s*([A-Z0-9 ]+?)\s*\(([^)]*)\)/); return m ? [m[1].replace(/\s+/g, ""), m[2]] : ["", ""]; };

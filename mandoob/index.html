@@ -64,6 +64,16 @@ button{font:inherit;cursor:pointer}
 .choices{display:grid;gap:12px;margin-top:16px}
 .choice{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;color:var(--ink)}
 .choice:hover{border-color:var(--accent)}
+.updbox{margin-top:14px;padding:12px 14px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:700;font-size:14.5px;line-height:1.8}
+.updbox button{margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f59e0b;color:#fff;font:inherit;font-weight:800}
+.ic.u{background:var(--good-bg)}
+.doc{margin-top:14px;padding:4px 12px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.doc .now{font-size:13px;margin-top:4px;line-height:1.7}
+.doc .now.ok{color:var(--good)}.doc .now.warn{color:#b45309}.doc .now.bad{color:var(--bad)}
+.doc .now button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:2px 10px;font:inherit;font-size:12.5px;margin-inline-start:6px;cursor:pointer}
+.doc .pick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.doc .pick img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.doc .pick button.x{border:0;background:var(--bad-bg);color:var(--bad);border-radius:999px;width:28px;height:28px;font-weight:800;flex:none}
 .pausebox{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:800;font-size:15px;line-height:1.8}
 .choice.closed{opacity:.6;background:var(--line)}.choice.closed .t2{color:var(--bad);font-weight:700}
 .req .ratt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:13.5px;font-weight:700}
@@ -128,9 +138,11 @@ bdi{unicode-bidi:isolate}
   <section id="vHome" class="hidden">
     <div class="card lift"><div class="who"><div><div class="nm" id="whoName"></div><div class="meta" id="whoMeta"></div></div><button class="ghost" id="outBtn" type="button" data-t="logout">خروج</button></div></div>
     <div class="pausebox hidden" id="pauseBox" role="alert" data-t="advPaused"></div>
+    <div class="updbox hidden" id="updBox" role="alert"><div id="updMsg"></div><button type="button" data-go="upd" data-t="updNowBtn">تحديث بياناتي الآن</button></div>
     <div class="choices">
       <button class="choice" type="button" data-go="adv"><span class="ic m">💰</span><span><div class="t1" data-t="advT1">طلب سلفة</div><div class="t2">اطلب مبلغًا مقدمًا يُخصم من راتبك</div></span></button>
       <button class="choice" type="button" data-go="cmp"><span class="ic c">📝</span><span><div class="t1" data-t="cmpT1">تقديم شكوى</div><div class="t2" data-t="cmpT2">الراتب، الخصومات، البنزين، السيارة، المشرف، أو أي مشكلة أخرى</div></span></button>
+      <button class="choice" type="button" data-go="upd"><span class="ic u">🪪</span><span><div class="t1" data-t="updT1">تحديث بياناتي</div><div class="t2" id="updT2" data-t="updT2">صورة الإقامة والرخصة، صورة شخصية، الآيبان ورقم الجوال</div></span></button>
       <button class="choice" type="button" data-go="list"><span class="ic l">📋</span><span><div class="t1" data-t="listT1">طلباتي</div><div class="t2" data-t="listT2">تابع حالة الطلبات التي قدمتها</div></span></button>
     </div>
   </section>
@@ -170,6 +182,30 @@ bdi{unicode-bidi:isolate}
       <label for="cPh" data-t="phone">رقم الجوال</label><input id="cPh" type="tel" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx">
       <button class="main" id="cSend" type="button" data-t="cSend">إرسال الشكوى</button>
       <div class="err" id="cErr"></div>
+    </div>
+  </section>
+
+  <!-- تحديث البيانات -->
+  <section id="vUpd" class="hidden">
+    <button class="back" type="button" data-go="home" data-t="back">→ رجوع</button>
+    <div class="card"><h2 data-t="updH">🪪 تحديث بياناتي</h2>
+      <div class="hint" data-t="updIntro">حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).</div>
+      <div class="doc"><label data-t="uIqL">🪪 صورة الإقامة</label><div class="now" id="uIqNow"></div>
+        <input type="file" id="uIqF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uIqP"></div>
+        <label for="uIqExp" data-t="uIqExp">تاريخ انتهاء الإقامة (ميلادي)</label><input id="uIqExp" type="date" dir="ltr"></div>
+      <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
+        <input type="file" id="uLicF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uLicP"></div>
+        <label for="uLicExp" data-t="uLicExp">تاريخ انتهاء الرخصة (ميلادي)</label><input id="uLicExp" type="date" dir="ltr"></div>
+      <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
+        <input type="file" id="uSelfF" accept="image/*" capture="user" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">🤳 التقاط صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
+        <div class="hint" data-t="uSelfHint">صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.</div></div>
+      <div class="ibbox"><label for="uIban" data-t="uIbL">🏦 الآيبان (اختياري — فقط إذا تغيّر)</label><div class="hint" id="uIbNow"></div>
+        <input id="uIban" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="34" placeholder="SA00 0000 0000 0000 0000 0000" style="text-align:left;letter-spacing:.5px"><div class="hint" id="uIbBank"></div><div class="hint" data-t="ibMine">يجب أن يكون الآيبان باسمك.</div></div>
+      <label for="uPh" data-t="uPhL">📱 رقم الجوال للتواصل</label><input id="uPh" type="tel" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" dir="ltr">
+      <div class="hint" data-t="uPhHint">رقم سعودي (05xxxxxxxx)، أو رقم دولي يبدأ بمفتاح الدولة مثل 967xxxxxxxxx.</div>
+      <label class="chk"><input type="checkbox" id="uOk"> <span data-t="uAgree">أقر بأن الصور والبيانات المرفقة صحيحة وتخصني.</span></label>
+      <button class="main" id="uSend" type="button" data-t="uSend">إرسال التحديث</button>
+      <div class="err" id="uErr"></div>
     </div>
   </section>
 
@@ -276,6 +312,41 @@ const L = {
   reqNo: ["رقم الطلب", "Request no.", "আবেদন নম্বর"],
   tAdv: ["💰 سلفة", "💰 Advance", "💰 অগ্রিম"], tCmp: ["📝 شكوى", "📝 Complaint", "📝 অভিযোগ"], tIb: ["🏦 آيبان", "🏦 IBAN", "🏦 IBAN"],
   sar: ["ريال", "SAR", "রিয়াল"],
+  updT1: ["تحديث بياناتي", "Update my details", "আমার তথ্য হালনাগাদ"],
+  updT2: ["صورة الإقامة والرخصة، صورة شخصية، الآيبان ورقم الجوال", "Iqama & licence photos, selfie, IBAN and phone", "ইকামা ও লাইসেন্সের ছবি, সেলফি, IBAN ও ফোন নম্বর"],
+  updH: ["🪪 تحديث بياناتي", "🪪 Update my details", "🪪 আমার তথ্য হালনাগাদ"],
+  updIntro: ["حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).", "Update only what changed — you can update your details any time (e.g. when your iqama or licence is renewed).", "শুধু যা বদলেছে তা হালনাগাদ করুন — যেকোনো সময় করতে পারবেন (যেমন ইকামা বা লাইসেন্স নবায়নের পর)।"],
+  uIqL: ["🪪 صورة الإقامة", "🪪 Iqama photo", "🪪 ইকামার ছবি"], uLicL: ["🚗 صورة رخصة القيادة", "🚗 Driving licence photo", "🚗 ড্রাইভিং লাইসেন্সের ছবি"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
+  uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["🤳 التقاط صورة شخصية", "🤳 Take a selfie", "🤳 সেলফি তুলুন"],
+  uIqExp: ["تاريخ انتهاء الإقامة (ميلادي)", "Iqama expiry date", "ইকামার মেয়াদ শেষের তারিখ"], uLicExp: ["تاريخ انتهاء الرخصة (ميلادي)", "Licence expiry date", "লাইসেন্সের মেয়াদ শেষের তারিখ"],
+  uSelfHint: ["صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.", "A clear photo of your face, no sunglasses or face cover.", "মুখের পরিষ্কার ছবি, সানগ্লাস বা মুখ ঢাকা ছাড়া।"],
+  uIbL: ["🏦 الآيبان (اختياري — فقط إذا تغيّر)", "🏦 IBAN (optional — only if it changed)", "🏦 IBAN (ঐচ্ছিক — শুধু বদলালে)"],
+  uPhL: ["📱 رقم الجوال للتواصل", "📱 Contact mobile number", "📱 যোগাযোগের মোবাইল নম্বর"],
+  uPhHint: ["رقم سعودي (05xxxxxxxx)، أو رقم دولي يبدأ بمفتاح الدولة مثل 967xxxxxxxxx.", "A Saudi number (05xxxxxxxx), or an international number starting with the country code, e.g. 967xxxxxxxxx.", "সৌদি নম্বর (05xxxxxxxx), অথবা দেশের কোডসহ আন্তর্জাতিক নম্বর, যেমন 967xxxxxxxxx।"],
+  uAgree: ["أقر بأن الصور والبيانات المرفقة صحيحة وتخصني.", "I confirm the photos and details are correct and belong to me.", "আমি নিশ্চিত করছি যে ছবি ও তথ্য সঠিক এবং আমার নিজের।"],
+  uSend: ["إرسال التحديث", "Send update", "হালনাগাদ পাঠান"],
+  updNowBtn: ["تحديث بياناتي الآن", "Update my details now", "এখনই তথ্য হালনাগাদ করুন"],
+  nowNone: ["⚠️ غير مسجلة لدينا", "⚠️ Not on file", "⚠️ আমাদের কাছে নেই"],
+  nowOk: ["✅ مسجلة — آخر تحديث {0}", "✅ On file — updated {0}", "✅ আছে — হালনাগাদ {0}"],
+  nowExp: ["تنتهي في {0}", "expires {0}", "মেয়াদ শেষ {0}"],
+  nowExpired: ["⛔ منتهية منذ {0} — يرجى تحديثها", "⛔ Expired on {0} — please update", "⛔ {0} তারিখে মেয়াদ শেষ — হালনাগাদ করুন"],
+  nowSoon: ["⏳ تنتهي خلال {0} — يرجى تحديثها بعد التجديد", "⏳ Expires in {0} days — update after renewal", "⏳ {0} দিনের মধ্যে মেয়াদ শেষ — নবায়নের পর হালনাগাদ করুন"],
+  viewMine: ["عرض", "View", "দেখুন"],
+  uIbHas: ["الآيبان المسجل لدينا ينتهي بـ {0}.", "The IBAN on file ends in {0}.", "আমাদের কাছে থাকা IBAN-এর শেষ {0}।"],
+  remIq: ["صورة الإقامة", "your iqama photo", "ইকামার ছবি"], remLic: ["صورة الرخصة", "your licence photo", "লাইসেন্সের ছবি"],
+  remNone: ["📋 يرجى تسجيل بياناتك: {0}.", "📋 Please add: {0}.", "📋 অনুগ্রহ করে যোগ করুন: {0}।"],
+  remExp: ["⛔ انتهت صلاحية {0} — يرجى تحديثها.", "⛔ {0} has expired — please update it.", "⛔ {0}-এর মেয়াদ শেষ — হালনাগাদ করুন।"],
+  remSoon: ["⏳ {0} تنتهي خلال {1} — حدِّثها بعد التجديد.", "⏳ {0} expires in {1} days — update it after renewal.", "⏳ {0} {1} দিনের মধ্যে শেষ — নবায়নের পর হালনাগাদ করুন।"],
+  updNeeded: ["⚠️ مطلوب تحديث بياناتك", "⚠️ Your details need updating", "⚠️ আপনার তথ্য হালনাগাদ প্রয়োজন"],
+  tUpd: ["🪪 تحديث بيانات", "🪪 Details update", "🪪 তথ্য হালনাগাদ"],
+  doneUpd: ["تم إرسال تحديث بياناتك", "Your details update was sent", "আপনার তথ্য হালনাগাদ পাঠানো হয়েছে"],
+  autoUpd: ["تم استلام تحديث بياناتك ✅ وسيتم مراجعته من الإدارة.", "We received your update ✅ The management will review it.", "আপনার হালনাগাদ পেয়েছি ✅ ব্যবস্থাপনা যাচাই করবে।"],
+  e_updnone: ["لم تُضِف أي تحديث — أرفق صورة أو اكتب الآيبان أو رقم جوال جديد.", "Nothing to send — add a photo, an IBAN or a new phone number.", "পাঠানোর কিছু নেই — ছবি, IBAN বা নতুন ফোন নম্বর যোগ করুন।"],
+  e_iqexp: ["أدخل تاريخ انتهاء الإقامة.", "Enter the iqama expiry date.", "ইকামার মেয়াদ শেষের তারিখ দিন।"],
+  e_licexp: ["أدخل تاريخ انتهاء الرخصة.", "Enter the licence expiry date.", "লাইসেন্সের মেয়াদ শেষের তারিখ দিন।"],
+  e_selfiepdf: ["الصورة الشخصية يجب أن تكون صورة وليست ملف PDF.", "The selfie must be a photo, not a PDF.", "সেলফি অবশ্যই ছবি হতে হবে, PDF নয়।"],
+  e_updday: ["لقد أرسلت تحديثين لبياناتك اليوم — يمكنك المحاولة غدًا.", "You sent two updates today — please try tomorrow.", "আজ দুইবার হালনাগাদ পাঠিয়েছেন — আগামীকাল চেষ্টা করুন।"],
+  e_uphone: ["أدخل رقم جوال صحيحًا: 05xxxxxxxx أو رقمًا دوليًا يبدأ بمفتاح الدولة.", "Enter a valid number: 05xxxxxxxx or an international number with the country code.", "সঠিক নম্বর দিন: 05xxxxxxxx অথবা দেশের কোডসহ আন্তর্জাতিক নম্বর।"],
   "جديد": ["جديد", "New", "নতুন"], "تحت المراجعة": ["تحت المراجعة", "Under review", "পর্যালোচনাধীন"], "تمت الموافقة": ["تمت الموافقة", "Approved", "অনুমোদিত"],
   "مرفوض": ["مرفوض", "Rejected", "প্রত্যাখ্যাত"], "تم الحل": ["تم الحل", "Resolved", "সমাধান হয়েছে"],
   noReqs: ["لم تقدم أي طلبات حتى الآن.", "You have not sent any requests yet.", "আপনি এখনও কোনো আবেদন করেননি।"],
@@ -347,7 +418,7 @@ let DATA = null;
 async function loadData() { if (DATA) return DATA; const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("data"); DATA = await r.json(); return DATA; }
 
 function show(v) {
-  ["vLogin", "vHome", "vAdv", "vCmp", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
+  ["vLogin", "vHome", "vAdv", "vCmp", "vUpd", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
   if (v === "vHome") advState();
   window.scrollTo(0, 0);
 }
@@ -376,7 +447,7 @@ function enter(iq, obj, tok) {
   const a = ME.acc && ME.acc[0];
   $("whoMeta").innerHTML = [`${T("iqShort")}: <bdi dir="ltr">${iq}</bdi>`, ME.acc && ME.acc.length ? esc(ME.acc.map(x => x.p).join(" + ")) : "", a && a.s ? T("supShort") + ": <bdi>" + esc(a.s) + "</bdi>" : ""].filter(Boolean).join(" · ");
   const ph = ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : ""; $("aPh").value = ph; $("cPh").value = ph;
-  updateHero();
+  updateHero(); PROF = null; updReset(); $("uPh").value = ph; loadProf();
   resetLogin(); show("vHome");
 }
 let TOK = "", SECRET = "";
@@ -427,7 +498,7 @@ const paintPause = () => { const p = document.getElementById("pauseBox"); if (p)
 function advState() { paintPause(); const b = document.querySelector('[data-go="adv"]'); if (!b) return; if (ADV_PAUSED) { b.classList.add("closed"); b.querySelector(".t2").textContent = T("advPausedShort"); return; } const o = advOpen(); b.classList.toggle("closed", !o); b.querySelector(".t2").textContent = o ? T(riyadhHour() >= ADV_NIGHT[0] ? "advOpenNowN" : "advOpenNow") : "🕐 " + T(HK("advHours")); }
 setInterval(advState, 30000);
 // رد تلقائي بيظهر للمندوب لحد ما الإدارة ترد بنفسها
-const AUTO_K = { "سلفة": "autoAdv", "شكوى": "autoCmp", "آيبان": "autoIb" };
+const AUTO_K = { "سلفة": "autoAdv", "شكوى": "autoCmp", "آيبان": "autoIb", "تحديث بيانات": "autoUpd" };
 const AUTO = t => AUTO_K[t] ? T(AUTO_K[t]) : "";
 const ERR = (k, j) => k === "closed" ? T(HK("advHours")) + T("eTryHours") : k === "advweek" || k === "advrej" ? T("e_" + k, fmtDay(j && j.until)) : L["e_" + k] ? T(HK("e_" + k)) : T("e_generic");
 const fmtDay = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1] : (s || ""); };
@@ -475,9 +546,10 @@ async function send(p, btn, errId) {
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) });
     const j = await r.json();
     if (!j.ok) { err(errId, ERR(j.err, j)); return; }
-    $("dTitle").textContent = T(p.type === "سلفة" ? "doneAdv" : p.type === "آيبان" ? "doneIb" : "doneCmp"); $("dSub").textContent = AUTO(p.type) || T("keepNo");
+    $("dTitle").textContent = T(p.type === "سلفة" ? "doneAdv" : p.type === "آيبان" ? "doneIb" : p.type === "تحديث بيانات" ? "doneUpd" : "doneCmp"); $("dSub").textContent = AUTO(p.type) || T("keepNo");
     $("dNo").classList.remove("hidden"); $("dNo").textContent = j.no;
     ["aAmt", "aDet", "cDet", "aIban"].forEach(id => $(id).value = ""); ATT.a = []; ATT.c = []; drawFiles("a"); drawFiles("c"); $("ibBank").textContent = ""; $("aReason").value = ""; $("cCat").value = ""; $("aOk").checked = false;
+    if (p.type === "تحديث بيانات") { updReset(); loadProf(); }
     show("vDone");
   } catch (e) {
     err(errId, T("e_net"));
@@ -503,6 +575,73 @@ $("cSend").onclick = () => {
   if ($("cDet").value.trim().length < 5) return err("cErr", T("e_cmpDet"));
   if (!phOk($("cPh").value)) return err("cErr", T("e_phone"));
   send(withFiles("c", Object.assign(payload("شكوى"), { reason: $("cCat").value, details: $("cDet").value.trim(), phone: toLatin($("cPh").value).replace(/\D/g, "") })), $("cSend"), "cErr");
+};
+
+/* ===== تحديث البيانات: الإقامة والرخصة والسيلفي والآيبان والجوال ===== */
+let PROF = null; const UPDF = { iqama: null, license: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", selfie: "uSelf" };
+const dW = n => LANG !== "ar" ? n : n === 0 ? "اليوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
+const daysTo = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.parse(riyadhDay() + "T00:00:00Z")) / 864e5); };
+function nowLine(rec, withExp) {
+  if (!rec) return ["bad", T("nowNone")];
+  const v = `<button type="button" data-mf="${esc(rec.id)}">${T("viewMine")}</button>`;
+  if (withExp && rec.exp) { const d = daysTo(rec.exp);
+    if (d != null && d < 0) return ["bad", T("nowExpired", fmtDay(rec.exp)) + v];
+    if (d != null && d <= 15) return ["warn", T("nowSoon", dW(d)) + " (" + fmtDay(rec.exp) + ")" + v]; }
+  return ["ok", T("nowOk", fmtDay(rec.at)) + (withExp && rec.exp ? " · " + T("nowExp", fmtDay(rec.exp)) : "") + v];
+}
+function updPaint() {
+  const P = PROF || {};
+  [["uIqNow", P.iq, 1], ["uLicNow", P.lic, 1], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
+  $("uIbNow").textContent = P.ib4 || (ME && ME.ib) ? T("uIbHas", P.ib4 || ME.ib) : T("ibNowNone");
+  // تنبيه في الرئيسية: إقامة أو رخصة منتهية أو قربت تنتهي، أو مش مسجلة
+  const issues = [], none = [];
+  [["remIq", P.iq], ["remLic", P.lic]].forEach(([k, rec]) => { if (!rec) { none.push(T(k)); return; } const d = daysTo(rec.exp); if (d != null && d < 0) issues.push(T("remExp", T(k))); else if (d != null && d <= 15) issues.push(T("remSoon", T(k), dW(d))); });
+  if (PROF !== null && none.length) issues.push(T("remNone", none.join(" + ")));
+  $("updBox").classList.toggle("hidden", !issues.length); $("updMsg").innerHTML = issues.map(esc).join("<br>");
+  const t2 = $("updT2"); if (t2) { t2.textContent = issues.length ? T("updNeeded") : T("updT2"); t2.style.color = issues.length ? "var(--bad)" : ""; t2.style.fontWeight = issues.length ? "700" : ""; }
+}
+async function loadProf() {
+  if (!API || !IQ) return;
+  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
+}
+function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIqExp", "uLicExp", "uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
+function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
+async function pickDoc(k, f) {
+  err("uErr", ""); if (!f) return;
+  const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
+  if (k === "selfie" && !img) return err("uErr", T("e_selfiepdf"));
+  if (!pdf && !img) return err("uErr", T("e_atttype"));
+  try { let o;
+    if (pdf) { if (f.size >= ATT_BYTES) return err("uErr", T("e_attsize")); o = { t: "application/pdf", d: await readB64(f) }; }
+    else if (/^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 700 * 1024) o = { t: f.type, d: await readB64(f) };
+    else { o = await shrink(f); if (!o) return err("uErr", T("e_attsize")); }
+    UPDF[k] = { n: (f.name || k).slice(0, 80), t: o.t, d: o.d }; drawDoc(k);
+  } catch (e) { err("uErr", T("e_atttype")); }
+}
+document.addEventListener("click", e => {
+  const p = e.target.closest("[data-upick]"); if (p) { $(UID[p.dataset.upick] + "F").click(); return; }
+  const r = e.target.closest("[data-urm]"); if (r) { UPDF[r.dataset.urm] = null; drawDoc(r.dataset.urm); }
+});
+Object.keys(UID).forEach(k => $(UID[k] + "F").addEventListener("change", e => { pickDoc(k, e.target.files[0]); e.target.value = ""; }));
+$("uPh").addEventListener("input", () => { $("uPh").dataset.typed = "1"; });
+$("uIban").addEventListener("input", () => { err("uErr", ""); const x = ibClean($("uIban").value); $("uIbBank").textContent = x.length >= 6 ? (ibBank(x) + (x.length === 24 ? (ibOk(x) ? T("ibGood") : T("ibBad")) : "")) : ""; });
+const uPhClean = v => { let s = toLatin(v).replace(/[^\d+]/g, "").replace(/^\+/, "").replace(/^00/, ""); if (/^5\d{8}$/.test(s)) s = "0" + s; if (/^9665\d{8}$/.test(s)) s = "0" + s.slice(3); return s; };
+const uPhOk = s => /^05\d{8}$/.test(s) || (/^\d{9,15}$/.test(s) && !/^0/.test(s));
+$("uSend").onclick = () => {
+  err("uErr", "");
+  if (UPDF.iqama && !$("uIqExp").value) return err("uErr", T("e_iqexp"));
+  if (UPDF.license && !$("uLicExp").value) return err("uErr", T("e_licexp"));
+  const ibRaw = $("uIban").value.trim(), ib = ibClean(ibRaw);
+  if (ibRaw && !ibOk(ib)) return err("uErr", T("e_ibFmt"));
+  const ph = uPhClean($("uPh").value);
+  if (!uPhOk(ph)) return err("uErr", T("e_uphone"));
+  const oldPh = uPhClean((PROF && PROF.ph) || (ME && ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : "")), phChanged = ph !== oldPh;
+  const docs = {}; for (const k in UPDF) if (UPDF[k]) docs[k] = { t: UPDF[k].t, d: UPDF[k].d };
+  if (!Object.keys(docs).length && !ib && !phChanged) return err("uErr", T("e_updnone"));
+  if (!$("uOk").checked) return err("uErr", T("e_agree"));
+  const p = Object.assign(payload("تحديث بيانات"), { docs, iqExp: UPDF.iqama ? $("uIqExp").value : "", licExp: UPDF.license ? $("uLicExp").value : "", phone: ph, phoneChanged: phChanged });
+  if (ib) Object.assign(p, { iban: ib, bank: ibBank(ib), holder: ME.n || "" });
+  send(p, $("uSend"), "uErr");
 };
 
 /* ===== الآيبان ===== */
@@ -543,7 +682,7 @@ async function loadList() {
   try {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
-    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${ST[r.status] || "s-new"}">${esc(T(r.status))}</span></div>
+    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${ST[r.status] || "s-new"}">${esc(T(r.status))}</span></div>
       <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
@@ -552,7 +691,7 @@ async function loadList() {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   const g = b.dataset.go;
-  if (g === "home") show("vHome"); else if (g === "adv") { if (ADV_PAUSED) { advState(); toast(T("advPaused")); return; } if (!advOpen()) { advState(); toast(T(HK("advHours"))); return; } err("aErr", ""); ibNowTxt(); show("vAdv"); } else if (g === "cmp") { err("cErr", ""); show("vCmp"); } else if (g === "list") { show("vList"); loadList(); }
+  if (g === "home") show("vHome"); else if (g === "adv") { if (ADV_PAUSED) { advState(); toast(T("advPaused")); return; } if (!advOpen()) { advState(); toast(T(HK("advHours"))); return; } err("aErr", ""); ibNowTxt(); show("vAdv"); } else if (g === "cmp") { err("cErr", ""); show("vCmp"); } else if (g === "upd") { err("uErr", ""); updPaint(); show("vUpd"); } else if (g === "list") { show("vList"); loadList(); }
 });
 $("goBtn").onclick = () => login($("iqama").value);
 $("iqama").addEventListener("keydown", e => { if (e.key === "Enter") $("goBtn").click(); });
@@ -562,7 +701,7 @@ function updateHero() { $("heroSub").textContent = ME ? T("hello", String(ME.n |
 function ibNowTxt() { $("ibNow").textContent = ME && ME.ib ? T("ibNowHas", ME.ib) : T("ibNowNone"); }
 function setLang(l) {
   LANG = LANGS.includes(l) ? l : "ar"; try { localStorage.setItem("tq_lang", LANG); } catch (e) {}
-  applyLang(); buildBd(); advState(); updateHero(); if (ME) ibNowTxt();
+  applyLang(); buildBd(); advState(); updateHero(); if (ME) { ibNowTxt(); updPaint(); }
   if (!$("goBtn").disabled) $("goBtn").textContent = PEND && PEND.needBd ? T("signIn") : T("next");
   if (!$("vList").classList.contains("hidden")) loadList();
 }

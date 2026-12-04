@@ -86,19 +86,21 @@ function doPost(e) {
   let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, err: 'bad' }); }
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
   if (b.action === 'my_file') return json_(myFile_(clean_(b.iq, 10), clean_(b.tok, 40), String(b.id || '')));
-  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file') {
+  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles') {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr') return json_({ ok: false, err: 'role' });
     const who = role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
     if (b.action === 'admin_list') { const o = adminList_(role); o.role = role; o.who = who; return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role));
+    if (b.action === 'admin_profiles') return json_(role === 'admin' || role === 'view' ? profiles_() : { ok: false, err: 'role' });
     return json_(adminUpdate_(b, role, who));
   }
   if (b.action !== 'submit') return json_({ ok: false, err: 'bad' });
   const iq = clean_(b.iq, 10);
   if (!/^[12]\d{9}$/.test(iq)) return json_({ ok: false, err: 'iq' });
   if (notSp_(iq)) return json_({ ok: false, err: 'notsp' });
-  const type = ['سلفة', 'شكوى', 'آيبان'].indexOf(b.type) >= 0 ? b.type : '';
+  const type = ['سلفة', 'شكوى', 'آيبان', 'تحديث بيانات'].indexOf(b.type) >= 0 ? b.type : '';
+  const UPD = type === 'تحديث بيانات', upd = UPD ? updCheck_(b) : null; if (upd && !upd.ok) return json_({ ok: false, err: upd.err });
   if (!type) return json_({ ok: false, err: 'type' });
   if (type === 'سلفة' && ADV_PAUSED) return json_({ ok: false, err: 'paused' });
   if (type === 'سلفة' && !advOpen_()) return json_({ ok: false, err: 'closed' });
@@ -107,8 +109,8 @@ function doPost(e) {
   const details = clean_(b.details, 1500);
   if (type === 'شكوى' && details.length < 5) return json_({ ok: false, err: 'details' });
   const iban = String(b.iban || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if ((type === 'آيبان' || type === 'سلفة') && !ibanOk_(iban)) return json_({ ok: false, err: 'iban' });
-  const att = type === 'آيبان' ? { ok: true, list: [] } : attCheck_(b.files); if (!att.ok) return json_({ ok: false, err: att.err });
+  if ((type === 'آيبان' || type === 'سلفة' || (UPD && iban)) && !ibanOk_(iban)) return json_({ ok: false, err: 'iban' });
+  const att = type === 'آيبان' ? { ok: true, list: [] } : UPD ? { ok: true, list: upd.list } : attCheck_(b.files); if (!att.ok) return json_({ ok: false, err: att.err });
 
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -124,6 +126,7 @@ function doPost(e) {
     const todayOf = t => mine.filter(r => r[2] === t && r[1] && Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd') === today).length;
     if (type === 'سلفة' && todayOf('سلفة') >= 1) return json_({ ok: false, err: 'advday' });
     if (type === 'شكوى' && todayOf('شكوى') >= 2) return json_({ ok: false, err: 'cmpday' });
+    if (UPD && todayOf('تحديث بيانات') >= 2) return json_({ ok: false, err: 'updday' });
     if (type === 'سلفة' && mine.some(r => r[2] === 'سلفة' && (r[12] === 'جديد' || r[12] === 'تحت المراجعة'))) return json_({ ok: false, err: 'open' });
     // بعد الموافقة على سلفة: مفيش سلفة جديدة غير بعد أسبوع — وبعد الرفض: بعد 3 أيام (من تاريخ الرد)
     if (type === 'سلفة') {
@@ -133,18 +136,19 @@ function doPost(e) {
         if (!best || u > best.u) best = { u, err: r[12] === 'مرفوض' ? 'advrej' : 'advweek' }; });
       if (best && best.u > Date.now()) return json_({ ok: false, err: best.err, until: Utilities.formatDate(new Date(best.u), 'Asia/Riyadh', 'yyyy-MM-dd') });
     }
-    const no = (type === 'سلفة' ? 'S' : type === 'آيبان' ? 'B' : 'C') + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd') + '-' + String(rows.length + 1).padStart(4, '0');
+    const no = (type === 'سلفة' ? 'S' : type === 'آيبان' ? 'B' : UPD ? 'U' : 'C') + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd') + '-' + String(rows.length + 1).padStart(4, '0');
     const row = [no, new Date(), type, "'" + iq, clean_(b.name, 120), clean_(b.acc, 200), clean_(b.sup, 80), clean_(b.city, 60), "'" + clean_(b.phone, 15),
-      amount, clean_(b.reason, 80), details, 'جديد', '', '', tok, '', tr_(details)];
+      amount, UPD ? upd.reason : clean_(b.reason, 80), UPD ? updDetails_(upd, iban, b) : details, 'جديد', '', '', tok, '', UPD ? '-' : tr_(details)];
     sh.appendRow(row);
-    let attNote = '';
+    let attNote = '', savedIds = [];
     if (att.list.length) {
-      try { const dir = attDir_(), saved = att.list.map((f, i) => { const fl = dir.createFile(Utilities.newBlob(f.bytes, f.t, no + '-' + (i + 1) + '-' + f.n.replace(/\.[^.]*$/, '') + '.' + ATT_TYPES[f.t])); return f.n + ' | ' + fl.getId(); });
+      try { const dir = attDir_(), saved = att.list.map((f, i) => { const fl = dir.createFile(Utilities.newBlob(f.bytes, f.t, no + '-' + (i + 1) + '-' + f.n.replace(/\.[^.]*$/, '') + '.' + ATT_TYPES[f.t])); savedIds.push(fl.getId()); return f.n + ' | ' + fl.getId(); });
         if (!sh.getRange(1, 20).getValue()) sh.getRange(1, 20).setValue('المرفقات');
         sh.getRange(sh.getLastRow(), 20).setValue(saved.join('\n')); attNote = `\nالمرفقات: ${saved.length} ملف`; }
       catch (x) { attNote = '\nالمرفقات: تعذّر الحفظ'; }
     }
-    if (iban) saveIban_(iq, row[4], iban, clean_(type === 'سلفة' ? b.bank : b.reason, 60), clean_(b.holder, 80), row[8].slice(1), no);
+    if (iban) saveIban_(iq, row[4], iban, clean_(type === 'سلفة' || UPD ? b.bank : b.reason, 60), clean_(b.holder, 80), row[8].slice(1), no);
+    if (UPD) saveProfile_(iq, row[4], tok, upd, savedIds, iban, clean_(b.bank, 60), row[8].slice(1), no);
     if (NOTIFY) {
       try {
         MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `طلب ${type} جديد — ${row[4]} (${no})`,
@@ -165,7 +169,7 @@ function status_(iq, tok) {
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
     no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20])
   })).reverse().slice(0, 20);
-  return { ok: true, list };
+  return { ok: true, list, prof: prof_(iq, tok) };
 }
 
 /* ===== صفحة الإدارة ===== */
@@ -238,6 +242,75 @@ function adminUpdate_(b, role, who) {
     sh.getRange(i + 2, 19).setValue((old ? old + '\n' : '') + line);
     return { ok: true };
   } finally { lock.releaseLock(); }
+}
+
+/* ===== تحديث بيانات المندوب: صورة الإقامة والرخصة والصورة الشخصية والآيبان والجوال =====
+ * كل تحديث بيتسجل كطلب في «الطلبات» (رقمه بيبدأ بـ U) علشان الإدارة تراجعه وترد،
+ * وآخر بيانات لكل مندوب بتتحفظ في شيت «بيانات المناديب» (صف واحد لكل إقامة) — والمندوب يقدر يحدّثها في أي وقت */
+const PROF_SHEET = 'بيانات المناديب';
+const PROF_HEAD = ['رقم الإقامة', 'الاسم', 'الجوال', 'الآيبان', 'البنك', 'صورة الإقامة', 'تاريخ انتهاء الإقامة', 'تحديث الإقامة', 'صورة الرخصة', 'تاريخ انتهاء الرخصة', 'تحديث الرخصة', 'الصورة الشخصية', 'تحديث الصورة', 'آخر تحديث', 'رقم آخر طلب', 'رمز التحقق'];
+const DOC_KINDS = [['iqama', 'صورة الإقامة'], ['license', 'صورة الرخصة'], ['selfie', 'الصورة الشخصية']];
+const dateOk_ = s => /^(20[2-4]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s || ''));
+const phoneOk_ = s => /^05\d{8}$/.test(s) || /^\d{9,15}$/.test(s) && !/^0/.test(s);
+function updCheck_(b) {
+  const d = b.docs && typeof b.docs === 'object' ? b.docs : {}, list = [], kinds = [];
+  for (const [k, lbl] of DOC_KINDS) { if (!d[k]) continue;
+    const c = attCheck_([{ n: lbl, t: d[k].t, d: d[k].d }]); if (!c.ok) return c;
+    if (k === 'selfie' && c.list[0].t === 'application/pdf') return { ok: false, err: 'selfiepdf' };
+    c.list[0].n = lbl; list.push(c.list[0]); kinds.push(k); }
+  const iqExp = String(b.iqExp || ''), licExp = String(b.licExp || '');
+  if (kinds.indexOf('iqama') >= 0 && !dateOk_(iqExp)) return { ok: false, err: 'iqexp' };
+  if (kinds.indexOf('license') >= 0 && !dateOk_(licExp)) return { ok: false, err: 'licexp' };
+  const phone = String(b.phone || '').replace(/\D/g, '');
+  if (phone && !phoneOk_(phone)) return { ok: false, err: 'phone' };
+  const what = kinds.map(k => ({ iqama: 'الإقامة', license: 'الرخصة', selfie: 'الصورة الشخصية' }[k]));
+  if (b.iban) what.push('الآيبان'); if (phone && b.phoneChanged) what.push('رقم الجوال');
+  if (!what.length) return { ok: false, err: 'updnone' };
+  return { ok: true, list, kinds, iqExp, licExp, phone, reason: what.join('، ') };
+}
+function updDetails_(u, iban, b) {
+  const L = [];
+  if (u.kinds.indexOf('iqama') >= 0) L.push('صورة الإقامة — تنتهي في ' + u.iqExp);
+  if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة — تنتهي في ' + u.licExp);
+  if (u.kinds.indexOf('selfie') >= 0) L.push('صورة شخصية جديدة');
+  if (iban) L.push('الآيبان: ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + clean_(b.bank, 60) + ') — باسم المندوب');
+  if (u.phone && b.phoneChanged) L.push('رقم الجوال للتواصل: ' + u.phone);
+  return L.join('\n');
+}
+function profSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(PROF_SHEET);
+  if (!sh) { sh = ss.insertSheet(PROF_SHEET); sh.getRange(1, 1, 1, PROF_HEAD.length).setValues([PROF_HEAD]).setFontWeight('bold').setBackground('#2b2470').setFontColor('#ffffff'); sh.setFrozenRows(1); sh.setRightToLeft(true); sh.hideColumns(PROF_HEAD.length); }
+  return sh;
+}
+function saveProfile_(iq, name, tok, u, ids, iban, bank, phone, no) {
+  const sh = profSheet_(), n = sh.getLastRow(), now = new Date();
+  const iqs = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
+  let i = iqs.indexOf(iq), row = i >= 0 ? sh.getRange(i + 2, 1, 1, PROF_HEAD.length).getValues()[0] : PROF_HEAD.map(() => '');
+  row[0] = "'" + iq; row[1] = name;
+  if (phone && /^\d{9,15}$/.test(phone)) row[2] = "'" + phone;
+  if (iban) { row[3] = "'" + iban; row[4] = bank; }
+  u.kinds.forEach((k, j) => { const id = ids[j]; if (!id) return;
+    if (k === 'iqama') { row[5] = 'صورة الإقامة | ' + id; row[6] = "'" + u.iqExp; row[7] = now; }
+    if (k === 'license') { row[8] = 'صورة الرخصة | ' + id; row[9] = "'" + u.licExp; row[10] = now; }
+    if (k === 'selfie') { row[11] = 'الصورة الشخصية | ' + id; row[12] = now; } });
+  row[13] = now; row[14] = no; row[15] = tok;
+  if (i >= 0) sh.getRange(i + 2, 1, 1, PROF_HEAD.length).setValues([row]); else sh.appendRow(row);
+}
+const ymd_ = v => v ? (v instanceof Date ? Utilities.formatDate(v, 'Asia/Riyadh', 'yyyy-MM-dd') : String(v).slice(0, 10)) : '';
+const idOf_ = v => { const a = attOf_(v); return a.length ? a[0].id : ''; };
+// بيانات المندوب الحالية (للمندوب نفسه بس — بعد التأكد من رمز التحقق)
+function prof_(iq, tok) {
+  const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return null;
+  const r = sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().find(x => String(x[0]) === iq); if (!r || String(r[15]) !== tok) return null;
+  const ib = String(r[3] || '');
+  return { ph: String(r[2] || ''), ib4: ib ? ib.slice(-4) : '', iq: r[5] ? { id: idOf_(r[5]), exp: ymd_(r[6]), at: ymd_(r[7]) } : null,
+    lic: r[8] ? { id: idOf_(r[8]), exp: ymd_(r[9]), at: ymd_(r[10]) } : null, self: r[11] ? { id: idOf_(r[11]), at: ymd_(r[12]) } : null, at: ymd_(r[13]) };
+}
+// كل بيانات المناديب للإدارة (إكسل) — من غير الصور نفسها
+function profiles_() {
+  const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return { ok: true, list: [] };
+  return { ok: true, list: sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().filter(r => r[0]).map(r => ({ iq: String(r[0]), name: r[1], ph: String(r[2] || ''), iban: String(r[3] || ''), bank: r[4],
+    iqImg: !!r[5], iqExp: ymd_(r[6]), iqAt: ymd_(r[7]), licImg: !!r[8], licExp: ymd_(r[9]), licAt: ymd_(r[10]), selfie: !!r[11], selfAt: ymd_(r[12]), at: ymd_(r[13]), no: r[14] })) };
 }
 
 /* ===== الآيبانات ===== */
