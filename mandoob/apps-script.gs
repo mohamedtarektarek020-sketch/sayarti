@@ -256,7 +256,7 @@ function updCheck_(b) {
   const d = b.docs && typeof b.docs === 'object' ? b.docs : {}, list = [], kinds = [];
   for (const [k, lbl] of DOC_KINDS) { if (!d[k]) continue;
     const c = attCheck_([{ n: lbl, t: d[k].t, d: d[k].d }]); if (!c.ok) return c;
-    if (k === 'selfie' && c.list[0].t === 'application/pdf') return { ok: false, err: 'selfiepdf' };
+    if (c.list[0].t === 'application/pdf') return { ok: false, err: k === 'selfie' ? 'selfiepdf' : 'absher' };
     c.list[0].n = lbl; list.push(c.list[0]); kinds.push(k); }
   const iqExp = String(b.iqExp || ''), licExp = String(b.licExp || '');
   if (kinds.indexOf('iqama') >= 0 && !dateOk_(iqExp)) return { ok: false, err: 'iqexp' };
@@ -270,8 +270,8 @@ function updCheck_(b) {
 }
 function updDetails_(u, iban, b) {
   const L = [];
-  if (u.kinds.indexOf('iqama') >= 0) L.push('صورة الإقامة — تنتهي في ' + u.iqExp);
-  if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة — تنتهي في ' + u.licExp);
+  if (u.kinds.indexOf('iqama') >= 0) L.push('صورة الإقامة الرقمية (أبشر) — تنتهي في ' + u.iqExp);
+  if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة الرقمية (أبشر) — تنتهي في ' + u.licExp);
   if (u.kinds.indexOf('selfie') >= 0) L.push('صورة شخصية جديدة');
   if (iban) L.push('الآيبان: ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + clean_(b.bank, 60) + ') — باسم المندوب');
   if (u.phone && b.phoneChanged) L.push('رقم الجوال للتواصل: ' + u.phone);

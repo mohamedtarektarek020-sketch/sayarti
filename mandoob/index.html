@@ -68,6 +68,7 @@ button{font:inherit;cursor:pointer}
 .updbox button{margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f59e0b;color:#fff;font:inherit;font-weight:800}
 .ic.u{background:var(--good-bg)}
 .doc{margin-top:14px;padding:4px 12px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.doc .absher{margin:4px 0 2px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-weight:600}
 .doc .now{font-size:13px;margin-top:4px;line-height:1.7}
 .doc .now.ok{color:var(--good)}.doc .now.warn{color:#b45309}.doc .now.bad{color:var(--bad)}
 .doc .now button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:2px 10px;font:inherit;font-size:12.5px;margin-inline-start:6px;cursor:pointer}
@@ -191,10 +192,10 @@ bdi{unicode-bidi:isolate}
     <div class="card"><h2 data-t="updH">🪪 تحديث بياناتي</h2>
       <div class="hint" data-t="updIntro">حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).</div>
       <div class="doc"><label data-t="uIqL">🪪 صورة الإقامة</label><div class="now" id="uIqNow"></div>
-        <input type="file" id="uIqF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uIqP"></div>
+        <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div>
         <label for="uIqExp" data-t="uIqExp">تاريخ انتهاء الإقامة (ميلادي)</label><input id="uIqExp" type="date" dir="ltr"></div>
       <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
-        <input type="file" id="uLicF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uLicP"></div>
+        <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div>
         <label for="uLicExp" data-t="uLicExp">تاريخ انتهاء الرخصة (ميلادي)</label><input id="uLicExp" type="date" dir="ltr"></div>
       <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
         <input type="file" id="uSelfF" accept="image/*" capture="user" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">🤳 التقاط صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
@@ -316,7 +317,11 @@ const L = {
   updT2: ["صورة الإقامة والرخصة، صورة شخصية، الآيبان ورقم الجوال", "Iqama & licence photos, selfie, IBAN and phone", "ইকামা ও লাইসেন্সের ছবি, সেলফি, IBAN ও ফোন নম্বর"],
   updH: ["🪪 تحديث بياناتي", "🪪 Update my details", "🪪 আমার তথ্য হালনাগাদ"],
   updIntro: ["حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).", "Update only what changed — you can update your details any time (e.g. when your iqama or licence is renewed).", "শুধু যা বদলেছে তা হালনাগাদ করুন — যেকোনো সময় করতে পারবেন (যেমন ইকামা বা লাইসেন্স নবায়নের পর)।"],
-  uIqL: ["🪪 صورة الإقامة", "🪪 Iqama photo", "🪪 ইকামার ছবি"], uLicL: ["🚗 صورة رخصة القيادة", "🚗 Driving licence photo", "🚗 ড্রাইভিং লাইসেন্সের ছবি"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
+  uIqL: ["🪪 الإقامة الرقمية من أبشر", "🪪 Digital iqama from Absher", "🪪 আবশের থেকে ডিজিটাল ইকামা"], uLicL: ["🚗 الرخصة الرقمية من أبشر", "🚗 Digital driving licence from Absher", "🚗 আবশের থেকে ডিজিটাল ড্রাইভিং লাইসেন্স"],
+  uIqAbsher: ["افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة. لا تُقبل صورة البطاقة المصوَّرة بالكاميرا.", "Open the Absher app → \"My digital documents\" → \"Resident ID\", then take a screenshot showing the whole card. Camera photos of the card are not accepted.", "আবশের অ্যাপ খুলুন → \"আমার ডিজিটাল ডকুমেন্ট\" → \"রেসিডেন্ট আইডি\", তারপর পুরো কার্ড দেখা যায় এমন স্ক্রিনশট নিন। ক্যামেরায় তোলা কার্ডের ছবি গ্রহণযোগ্য নয়।"],
+  uLicAbsher: ["افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة. لا تُقبل صورة الرخصة المصوَّرة بالكاميرا.", "Open the Absher app → \"My digital documents\" → \"Driving licence\", then take a screenshot showing the whole licence. Camera photos are not accepted.", "আবশের অ্যাপ খুলুন → \"আমার ডিজিটাল ডকুমেন্ট\" → \"ড্রাইভিং লাইসেন্স\", তারপর পুরো লাইসেন্স দেখা যায় এমন স্ক্রিনশট নিন। ক্যামেরায় তোলা ছবি গ্রহণযোগ্য নয়।"],
+  uPickShot: ["🖼️ اختيار لقطة الشاشة من الصور", "🖼️ Choose the screenshot from your photos", "🖼️ ছবি থেকে স্ক্রিনশট বেছে নিন"],
+  e_absher: ["صورة الإقامة والرخصة يجب أن تكون لقطة شاشة (صورة) من تطبيق أبشر، وليست ملف PDF.", "The iqama and licence must be a screenshot (image) from the Absher app, not a PDF.", "ইকামা ও লাইসেন্স অবশ্যই আবশের অ্যাপের স্ক্রিনশট (ছবি) হতে হবে, PDF নয়।"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
   uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["🤳 التقاط صورة شخصية", "🤳 Take a selfie", "🤳 সেলফি তুলুন"],
   uIqExp: ["تاريخ انتهاء الإقامة (ميلادي)", "Iqama expiry date", "ইকামার মেয়াদ শেষের তারিখ"], uLicExp: ["تاريخ انتهاء الرخصة (ميلادي)", "Licence expiry date", "লাইসেন্সের মেয়াদ শেষের তারিখ"],
   uSelfHint: ["صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.", "A clear photo of your face, no sunglasses or face cover.", "মুখের পরিষ্কার ছবি, সানগ্লাস বা মুখ ঢাকা ছাড়া।"],
@@ -610,6 +615,7 @@ async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
   const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
   if (k === "selfie" && !img) return err("uErr", T("e_selfiepdf"));
+  if (k !== "selfie" && !img) return err("uErr", T("e_absher"));
   if (!pdf && !img) return err("uErr", T("e_atttype"));
   try { let o;
     if (pdf) { if (f.size >= ATT_BYTES) return err("uErr", T("e_attsize")); o = { t: "application/pdf", d: await readB64(f) }; }
