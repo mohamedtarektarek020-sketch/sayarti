@@ -199,8 +199,8 @@ bdi{unicode-bidi:isolate}
       <div class="doc"><label data-t="uPassL">🛂 صورة جواز السفر</label><div class="now" id="uPassNow"></div>
         <div class="hint" data-t="uPassHint">صفحة البيانات في الجواز (الصفحة التي فيها صورتك)، واضحة وكاملة.</div>
         <input type="file" id="uPassF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="passport"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uPassP"></div></div>
-      <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
-        <input type="file" id="uSelfF" accept="image/*" capture="user" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">🤳 التقاط صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
+      <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية</label><div class="now" id="uSelfNow"></div>
+        <input type="file" id="uSelfF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">📷 تصوير أو اختيار صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
         <div class="hint" data-t="uSelfHint">صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.</div></div>
       <div class="ibbox"><label for="uIban" data-t="uIbL">🏦 الآيبان (اختياري — فقط إذا تغيّر)</label><div class="hint" id="uIbNow"></div>
         <input id="uIban" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="34" placeholder="SA00 0000 0000 0000 0000 0000" style="text-align:left;letter-spacing:.5px"><div class="hint" id="uIbBank"></div><div class="hint" data-t="ibMine">يجب أن يكون الآيبان باسمك.</div></div>
@@ -332,8 +332,8 @@ const L = {
   stUpdOk: ["✅ تم الاستلام", "✅ Received", "✅ গৃহীত"], stUpdFix: ["⚠️ مطلوب تعديل", "⚠️ Needs correction", "⚠️ সংশোধন প্রয়োজন"],
   remFix: ["⚠️ ملاحظة الإدارة على بياناتك: {0} — يرجى تعديلها وإرسالها مرة أخرى.", "⚠️ Management note on your details: {0} — please correct and resend.", "⚠️ আপনার তথ্যে ব্যবস্থাপনার মন্তব্য: {0} — সংশোধন করে আবার পাঠান।"],
   uPickShot: ["🖼️ اختيار لقطة الشاشة من الصور", "🖼️ Choose the screenshot from your photos", "🖼️ ছবি থেকে স্ক্রিনশট বেছে নিন"],
-  e_absher: ["صورة الإقامة والرخصة يجب أن تكون لقطة شاشة (صورة) من تطبيق أبشر، وليست ملف PDF.", "The iqama and licence must be a screenshot (image) from the Absher app, not a PDF.", "ইকামা ও লাইসেন্স অবশ্যই আবশের অ্যাপের স্ক্রিনশট (ছবি) হতে হবে, PDF নয়।"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
-  uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["🤳 التقاط صورة شخصية", "🤳 Take a selfie", "🤳 সেলফি তুলুন"],
+  e_absher: ["صورة الإقامة والرخصة يجب أن تكون لقطة شاشة (صورة) من تطبيق أبشر، وليست ملف PDF.", "The iqama and licence must be a screenshot (image) from the Absher app, not a PDF.", "ইকামা ও লাইসেন্স অবশ্যই আবশের অ্যাপের স্ক্রিনশট (ছবি) হতে হবে, PDF নয়।"], uSelfL: ["🤳 صورة شخصية", "🤳 Personal photo", "🤳 ব্যক্তিগত ছবি"],
+  uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["📷 تصوير أو اختيار صورة شخصية", "📷 Take or choose a personal photo", "📷 ব্যক্তিগত ছবি তুলুন বা বেছে নিন"],
   uIqExp: ["تاريخ انتهاء الإقامة (ميلادي)", "Iqama expiry date", "ইকামার মেয়াদ শেষের তারিখ"], uLicExp: ["تاريخ انتهاء الرخصة (ميلادي)", "Licence expiry date", "লাইসেন্সের মেয়াদ শেষের তারিখ"],
   uSelfHint: ["صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.", "A clear photo of your face, no sunglasses or face cover.", "মুখের পরিষ্কার ছবি, সানগ্লাস বা মুখ ঢাকা ছাড়া।"],
   uIbL: ["🏦 الآيبان (اختياري — فقط إذا تغيّر)", "🏦 IBAN (optional — only if it changed)", "🏦 IBAN (ঐচ্ছিক — শুধু বদলালে)"],
