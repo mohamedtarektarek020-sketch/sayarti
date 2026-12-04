@@ -192,8 +192,7 @@ bdi{unicode-bidi:isolate}
     <div class="card"><h2 data-t="updH">🪪 تحديث بياناتي</h2>
       <div class="hint" data-t="updIntro">حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).</div>
       <div class="doc"><label data-t="uIqL">🪪 صورة الإقامة</label><div class="now" id="uIqNow"></div>
-        <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div>
-        <label for="uIqExp" data-t="uIqExp">تاريخ انتهاء الإقامة (ميلادي)</label><input id="uIqExp" type="date" dir="ltr"></div>
+        <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div></div>
       <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
         <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div></div>
       <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
@@ -319,6 +318,9 @@ const L = {
   uIqL: ["🪪 الإقامة الرقمية من أبشر", "🪪 Digital iqama from Absher", "🪪 আবশের থেকে ডিজিটাল ইকামা"], uLicL: ["🚗 الرخصة الرقمية من أبشر", "🚗 Digital driving licence from Absher", "🚗 আবশের থেকে ডিজিটাল ড্রাইভিং লাইসেন্স"],
   uIqAbsher: ["افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة. لا تُقبل صورة البطاقة المصوَّرة بالكاميرا.", "Open the Absher app → \"My digital documents\" → \"Resident ID\", then take a screenshot showing the whole card. Camera photos of the card are not accepted.", "আবশের অ্যাপ খুলুন → \"আমার ডিজিটাল ডকুমেন্ট\" → \"রেসিডেন্ট আইডি\", তারপর পুরো কার্ড দেখা যায় এমন স্ক্রিনশট নিন। ক্যামেরায় তোলা কার্ডের ছবি গ্রহণযোগ্য নয়।"],
   uLicAbsher: ["افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة. لا تُقبل صورة الرخصة المصوَّرة بالكاميرا.", "Open the Absher app → \"My digital documents\" → \"Driving licence\", then take a screenshot showing the whole licence. Camera photos are not accepted.", "আবশের অ্যাপ খুলুন → \"আমার ডিজিটাল ডকুমেন্ট\" → \"ড্রাইভিং লাইসেন্স\", তারপর পুরো লাইসেন্স দেখা যায় এমন স্ক্রিনশট নিন। ক্যামেরায় তোলা ছবি গ্রহণযোগ্য নয়।"],
+  nowOld: ["⏳ آخر تحديث {0} — مرّ أكثر من 3 أشهر، يرجى رفع صورة الإقامة بعد التجديد", "⏳ Last updated {0} — over 3 months ago, please upload your renewed iqama", "⏳ শেষ হালনাগাদ {0} — ৩ মাসের বেশি হয়েছে, নবায়নকৃত ইকামা আপলোড করুন"],
+  e_uagree: ["يرجى الإقرار بأن الصور والبيانات صحيحة وتخصك.", "Please confirm the photos and details are correct and yours.", "অনুগ্রহ করে নিশ্চিত করুন যে ছবি ও তথ্য সঠিক এবং আপনার।"],
+  remOld: ["⏳ مرّ أكثر من 3 أشهر على آخر تحديث لصورة الإقامة — يرجى رفع صورة الإقامة المجدَّدة من أبشر.", "⏳ Your iqama photo was last updated over 3 months ago — please upload the renewed iqama from Absher.", "⏳ ইকামার ছবি ৩ মাসের বেশি আগে হালনাগাদ হয়েছে — আবশের থেকে নবায়নকৃত ইকামা আপলোড করুন।"],
   uPickShot: ["🖼️ اختيار لقطة الشاشة من الصور", "🖼️ Choose the screenshot from your photos", "🖼️ ছবি থেকে স্ক্রিনশট বেছে নিন"],
   e_absher: ["صورة الإقامة والرخصة يجب أن تكون لقطة شاشة (صورة) من تطبيق أبشر، وليست ملف PDF.", "The iqama and licence must be a screenshot (image) from the Absher app, not a PDF.", "ইকামা ও লাইসেন্স অবশ্যই আবশের অ্যাপের স্ক্রিনশট (ছবি) হতে হবে, PDF নয়।"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
   uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["🤳 التقاط صورة شخصية", "🤳 Take a selfie", "🤳 সেলফি তুলুন"],
@@ -583,11 +585,14 @@ $("cSend").onclick = () => {
 };
 
 /* ===== تحديث البيانات: الإقامة والرخصة والسيلفي والآيبان والجوال ===== */
+const IQ_DAYS = 90;   // الإقامة بتتجدد كل 3 شهور: بعد 90 يوم من آخر تحديث لصورتها بيظهر تنبيه للمندوب
 let PROF = null; const UPDF = { iqama: null, license: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", selfie: "uSelf" };
 const dW = n => LANG !== "ar" ? n : n === 0 ? "اليوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
 const daysTo = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.parse(riyadhDay() + "T00:00:00Z")) / 864e5); };
 function nowLine(rec, withExp) {
   if (!rec) return ["bad", T("nowNone")];
+  const v0 = `<button type="button" data-mf="${esc(rec.id)}">${T("viewMine")}</button>`, age = daysTo(rec.at);
+  if (withExp === 2 && age != null && age < -IQ_DAYS) return ["warn", T("nowOld", fmtDay(rec.at)) + v0];
   const v = `<button type="button" data-mf="${esc(rec.id)}">${T("viewMine")}</button>`;
   if (withExp && rec.exp) { const d = daysTo(rec.exp);
     if (d != null && d < 0) return ["bad", T("nowExpired", fmtDay(rec.exp)) + v];
@@ -596,11 +601,12 @@ function nowLine(rec, withExp) {
 }
 function updPaint() {
   const P = PROF || {};
-  [["uIqNow", P.iq, 1], ["uLicNow", P.lic, 1], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
+  [["uIqNow", P.iq, 2], ["uLicNow", P.lic, 1], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
   $("uIbNow").textContent = P.ib4 || (ME && ME.ib) ? T("uIbHas", P.ib4 || ME.ib) : T("ibNowNone");
   // تنبيه في الرئيسية: إقامة أو رخصة منتهية أو قربت تنتهي، أو مش مسجلة
   const issues = [], none = [];
   [["remIq", P.iq], ["remLic", P.lic]].forEach(([k, rec]) => { if (!rec) { none.push(T(k)); return; } const d = daysTo(rec.exp); if (d != null && d < 0) issues.push(T("remExp", T(k))); else if (d != null && d <= 15) issues.push(T("remSoon", T(k), dW(d))); });
+  if (P.iq) { const a = daysTo(P.iq.at); if (a != null && a < -IQ_DAYS) issues.push(T("remOld")); }
   if (PROF !== null && none.length) issues.push(T("remNone", none.join(" + ")));
   $("updBox").classList.toggle("hidden", !issues.length); $("updMsg").innerHTML = issues.map(esc).join("<br>");
   const t2 = $("updT2"); if (t2) { t2.textContent = issues.length ? T("updNeeded") : T("updT2"); t2.style.color = issues.length ? "var(--bad)" : ""; t2.style.fontWeight = issues.length ? "700" : ""; }
@@ -609,7 +615,7 @@ async function loadProf() {
   if (!API || !IQ) return;
   try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
 }
-function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIqExp", "uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
+function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
 async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
@@ -635,7 +641,6 @@ const uPhClean = v => { let s = toLatin(v).replace(/[^\d+]/g, "").replace(/^\+/,
 const uPhOk = s => /^05\d{8}$/.test(s) || (/^\d{9,15}$/.test(s) && !/^0/.test(s));
 $("uSend").onclick = () => {
   err("uErr", "");
-  if (UPDF.iqama && !$("uIqExp").value) return err("uErr", T("e_iqexp"));
   const ibRaw = $("uIban").value.trim(), ib = ibClean(ibRaw);
   if (ibRaw && !ibOk(ib)) return err("uErr", T("e_ibFmt"));
   const ph = uPhClean($("uPh").value);
@@ -643,8 +648,8 @@ $("uSend").onclick = () => {
   const oldPh = uPhClean((PROF && PROF.ph) || (ME && ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : "")), phChanged = ph !== oldPh;
   const docs = {}; for (const k in UPDF) if (UPDF[k]) docs[k] = { t: UPDF[k].t, d: UPDF[k].d };
   if (!Object.keys(docs).length && !ib && !phChanged) return err("uErr", T("e_updnone"));
-  if (!$("uOk").checked) return err("uErr", T("e_agree"));
-  const p = Object.assign(payload("تحديث بيانات"), { docs, iqExp: UPDF.iqama ? $("uIqExp").value : "", phone: ph, phoneChanged: phChanged });
+  if (!$("uOk").checked) return err("uErr", T("e_uagree"));
+  const p = Object.assign(payload("تحديث بيانات"), { docs, phone: ph, phoneChanged: phChanged });
   if (ib) Object.assign(p, { iban: ib, bank: ibBank(ib), holder: ME.n || "" });
   send(p, $("uSend"), "uErr");
 };
