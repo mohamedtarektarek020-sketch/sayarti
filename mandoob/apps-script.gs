@@ -248,22 +248,22 @@ function adminUpdate_(b, role, who) {
  * كل تحديث بيتسجل كطلب في «الطلبات» (رقمه بيبدأ بـ U) علشان الإدارة تراجعه وترد،
  * وآخر بيانات لكل مندوب بتتحفظ في شيت «بيانات المناديب» (صف واحد لكل إقامة) — والمندوب يقدر يحدّثها في أي وقت */
 const PROF_SHEET = 'بيانات المناديب';
-const PROF_HEAD = ['رقم الإقامة', 'الاسم', 'الجوال', 'الآيبان', 'البنك', 'صورة الإقامة', 'تاريخ انتهاء الإقامة', 'تحديث الإقامة', 'صورة الرخصة', 'تاريخ انتهاء الرخصة', 'تحديث الرخصة', 'الصورة الشخصية', 'تحديث الصورة', 'آخر تحديث', 'رقم آخر طلب', 'رمز التحقق'];
-const DOC_KINDS = [['iqama', 'صورة الإقامة'], ['license', 'صورة الرخصة'], ['selfie', 'الصورة الشخصية']];
+const PROF_HEAD = ['رقم الإقامة', 'الاسم', 'الجوال', 'الآيبان', 'البنك', 'صورة الإقامة', 'تاريخ انتهاء الإقامة', 'تحديث الإقامة', 'صورة الرخصة', 'تاريخ انتهاء الرخصة', 'تحديث الرخصة', 'الصورة الشخصية', 'تحديث الصورة', 'آخر تحديث', 'رقم آخر طلب', 'رمز التحقق', 'صورة الجواز', 'تحديث الجواز'];
+const DOC_KINDS = [['iqama', 'صورة الإقامة'], ['license', 'صورة الرخصة'], ['selfie', 'الصورة الشخصية'], ['passport', 'صورة الجواز']];
 const dateOk_ = s => /^(20[2-4]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s || ''));
 const phoneOk_ = s => /^05\d{8}$/.test(s) || /^\d{9,15}$/.test(s) && !/^0/.test(s);
 function updCheck_(b) {
   const d = b.docs && typeof b.docs === 'object' ? b.docs : {}, list = [], kinds = [];
   for (const [k, lbl] of DOC_KINDS) { if (!d[k]) continue;
     const c = attCheck_([{ n: lbl, t: d[k].t, d: d[k].d }]); if (!c.ok) return c;
-    if (c.list[0].t === 'application/pdf') return { ok: false, err: k === 'selfie' ? 'selfiepdf' : 'absher' };
+    if (c.list[0].t === 'application/pdf' && k !== 'passport') return { ok: false, err: k === 'selfie' ? 'selfiepdf' : 'absher' };
     c.list[0].n = lbl; list.push(c.list[0]); kinds.push(k); }
   const iqExp = String(b.iqExp || ''), licExp = String(b.licExp || '');
   if (iqExp && !dateOk_(iqExp)) return { ok: false, err: 'iqexp' };
   if (licExp && !dateOk_(licExp)) return { ok: false, err: 'licexp' };
   const phone = String(b.phone || '').replace(/\D/g, '');
   if (phone && !phoneOk_(phone)) return { ok: false, err: 'phone' };
-  const what = kinds.map(k => ({ iqama: 'الإقامة', license: 'الرخصة', selfie: 'الصورة الشخصية' }[k]));
+  const what = kinds.map(k => ({ iqama: 'الإقامة', license: 'الرخصة', selfie: 'الصورة الشخصية', passport: 'الجواز' }[k]));
   if (b.iban) what.push('الآيبان'); if (phone && b.phoneChanged) what.push('رقم الجوال');
   if (!what.length) return { ok: false, err: 'updnone' };
   return { ok: true, list, kinds, iqExp, licExp, phone, reason: what.join('، ') };
@@ -273,13 +273,15 @@ function updDetails_(u, iban, b) {
   if (u.kinds.indexOf('iqama') >= 0) L.push('صورة الإقامة الرقمية (أبشر)' + (u.iqExp ? ' — تنتهي في ' + u.iqExp : ''));
   if (u.kinds.indexOf('license') >= 0) L.push('صورة الرخصة الرقمية (أبشر)' + (u.licExp ? ' — تنتهي في ' + u.licExp : ''));
   if (u.kinds.indexOf('selfie') >= 0) L.push('صورة شخصية جديدة');
+  if (u.kinds.indexOf('passport') >= 0) L.push('صورة جواز السفر');
   if (iban) L.push('الآيبان: ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + clean_(b.bank, 60) + ') — باسم المندوب');
   if (u.phone && b.phoneChanged) L.push('رقم الجوال للتواصل: ' + u.phone);
   return L.join('\n');
 }
 function profSheet_() {
   const ss = ss_(); let sh = ss.getSheetByName(PROF_SHEET);
-  if (!sh) { sh = ss.insertSheet(PROF_SHEET); sh.getRange(1, 1, 1, PROF_HEAD.length).setValues([PROF_HEAD]).setFontWeight('bold').setBackground('#2b2470').setFontColor('#ffffff'); sh.setFrozenRows(1); sh.setRightToLeft(true); sh.hideColumns(PROF_HEAD.length); }
+  if (!sh) { sh = ss.insertSheet(PROF_SHEET); sh.getRange(1, 1, 1, PROF_HEAD.length).setValues([PROF_HEAD]).setFontWeight('bold').setBackground('#2b2470').setFontColor('#ffffff'); sh.setFrozenRows(1); sh.setRightToLeft(true); sh.hideColumns(16); }
+  if (!sh.getRange(1, PROF_HEAD.length).getValue()) sh.getRange(1, 1, 1, PROF_HEAD.length).setValues([PROF_HEAD]).setFontWeight('bold').setBackground('#2b2470').setFontColor('#ffffff');
   return sh;
 }
 function saveProfile_(iq, name, tok, u, ids, iban, bank, phone, no) {
@@ -292,7 +294,8 @@ function saveProfile_(iq, name, tok, u, ids, iban, bank, phone, no) {
   u.kinds.forEach((k, j) => { const id = ids[j]; if (!id) return;
     if (k === 'iqama') { row[5] = 'صورة الإقامة | ' + id; row[6] = u.iqExp ? "'" + u.iqExp : ''; row[7] = now; }
     if (k === 'license') { row[8] = 'صورة الرخصة | ' + id; row[9] = u.licExp ? "'" + u.licExp : ''; row[10] = now; }
-    if (k === 'selfie') { row[11] = 'الصورة الشخصية | ' + id; row[12] = now; } });
+    if (k === 'selfie') { row[11] = 'الصورة الشخصية | ' + id; row[12] = now; }
+    if (k === 'passport') { row[16] = 'صورة الجواز | ' + id; row[17] = now; } });
   row[13] = now; row[14] = no; row[15] = tok;
   if (i >= 0) sh.getRange(i + 2, 1, 1, PROF_HEAD.length).setValues([row]); else sh.appendRow(row);
 }
@@ -304,13 +307,13 @@ function prof_(iq, tok) {
   const r = sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().find(x => String(x[0]) === iq); if (!r || String(r[15]) !== tok) return null;
   const ib = String(r[3] || '');
   return { ph: String(r[2] || ''), ib4: ib ? ib.slice(-4) : '', iq: r[5] ? { id: idOf_(r[5]), exp: ymd_(r[6]), at: ymd_(r[7]) } : null,
-    lic: r[8] ? { id: idOf_(r[8]), exp: ymd_(r[9]), at: ymd_(r[10]) } : null, self: r[11] ? { id: idOf_(r[11]), at: ymd_(r[12]) } : null, at: ymd_(r[13]) };
+    lic: r[8] ? { id: idOf_(r[8]), exp: ymd_(r[9]), at: ymd_(r[10]) } : null, self: r[11] ? { id: idOf_(r[11]), at: ymd_(r[12]) } : null, pass: r[16] ? { id: idOf_(r[16]), at: ymd_(r[17]) } : null, at: ymd_(r[13]) };
 }
 // كل بيانات المناديب للإدارة (إكسل) — من غير الصور نفسها
 function profiles_() {
   const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return { ok: true, list: [] };
   return { ok: true, list: sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().filter(r => r[0]).map(r => ({ iq: String(r[0]), name: r[1], ph: String(r[2] || ''), iban: String(r[3] || ''), bank: r[4],
-    iqImg: !!r[5], iqExp: ymd_(r[6]), iqAt: ymd_(r[7]), licImg: !!r[8], licExp: ymd_(r[9]), licAt: ymd_(r[10]), selfie: !!r[11], selfAt: ymd_(r[12]), at: ymd_(r[13]), no: r[14] })) };
+    iqImg: !!r[5], iqExp: ymd_(r[6]), iqAt: ymd_(r[7]), licImg: !!r[8], licExp: ymd_(r[9]), licAt: ymd_(r[10]), selfie: !!r[11], selfAt: ymd_(r[12]), passImg: !!r[16], passAt: ymd_(r[17]), at: ymd_(r[13]), no: r[14] })) };
 }
 
 /* ===== الآيبانات ===== */

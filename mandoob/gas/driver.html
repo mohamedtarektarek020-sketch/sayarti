@@ -143,7 +143,7 @@ bdi{unicode-bidi:isolate}
     <div class="choices">
       <button class="choice" type="button" data-go="adv"><span class="ic m">💰</span><span><div class="t1" data-t="advT1">طلب سلفة</div><div class="t2">اطلب مبلغًا مقدمًا يُخصم من راتبك</div></span></button>
       <button class="choice" type="button" data-go="cmp"><span class="ic c">📝</span><span><div class="t1" data-t="cmpT1">تقديم شكوى</div><div class="t2" data-t="cmpT2">الراتب، الخصومات، البنزين، السيارة، المشرف، أو أي مشكلة أخرى</div></span></button>
-      <button class="choice" type="button" data-go="upd"><span class="ic u">🪪</span><span><div class="t1" data-t="updT1">تحديث بياناتي</div><div class="t2" id="updT2" data-t="updT2">صورة الإقامة والرخصة، صورة شخصية، الآيبان ورقم الجوال</div></span></button>
+      <button class="choice" type="button" data-go="upd"><span class="ic u">🪪</span><span><div class="t1" data-t="updT1">تحديث بياناتي</div><div class="t2" id="updT2" data-t="updT2">صورة الإقامة والرخصة والجواز، صورة شخصية، الآيبان ورقم الجوال</div></span></button>
       <button class="choice" type="button" data-go="list"><span class="ic l">📋</span><span><div class="t1" data-t="listT1">طلباتي</div><div class="t2" data-t="listT2">تابع حالة الطلبات التي قدمتها</div></span></button>
     </div>
   </section>
@@ -195,6 +195,9 @@ bdi{unicode-bidi:isolate}
         <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div></div>
       <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
         <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div></div>
+      <div class="doc"><label data-t="uPassL">🛂 صورة جواز السفر</label><div class="now" id="uPassNow"></div>
+        <div class="hint" data-t="uPassHint">صفحة البيانات في الجواز (الصفحة التي فيها صورتك)، واضحة وكاملة.</div>
+        <input type="file" id="uPassF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="passport"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uPassP"></div></div>
       <div class="doc"><label data-t="uSelfL">🤳 صورة شخصية (سيلفي)</label><div class="now" id="uSelfNow"></div>
         <input type="file" id="uSelfF" accept="image/*" capture="user" class="hidden"><button type="button" class="attBtn" data-upick="selfie"><span data-t="uPickSelf">🤳 التقاط صورة شخصية</span></button><div class="pick" id="uSelfP"></div>
         <div class="hint" data-t="uSelfHint">صورة واضحة للوجه، بدون نظارة شمسية أو غطاء للوجه.</div></div>
@@ -312,7 +315,9 @@ const L = {
   tAdv: ["💰 سلفة", "💰 Advance", "💰 অগ্রিম"], tCmp: ["📝 شكوى", "📝 Complaint", "📝 অভিযোগ"], tIb: ["🏦 آيبان", "🏦 IBAN", "🏦 IBAN"],
   sar: ["ريال", "SAR", "রিয়াল"],
   updT1: ["تحديث بياناتي", "Update my details", "আমার তথ্য হালনাগাদ"],
-  updT2: ["صورة الإقامة والرخصة، صورة شخصية، الآيبان ورقم الجوال", "Iqama & licence photos, selfie, IBAN and phone", "ইকামা ও লাইসেন্সের ছবি, সেলফি, IBAN ও ফোন নম্বর"],
+  updT2: ["صورة الإقامة والرخصة والجواز، صورة شخصية، الآيبان ورقم الجوال", "Iqama, licence & passport photos, selfie, IBAN and phone", "ইকামা, লাইসেন্স ও পাসপোর্টের ছবি, সেলফি, IBAN ও ফোন নম্বর"],
+  uPassL: ["🛂 صورة جواز السفر", "🛂 Passport photo", "🛂 পাসপোর্টের ছবি"],
+  uPassHint: ["صفحة البيانات في الجواز (الصفحة التي فيها صورتك)، واضحة وكاملة.", "The passport data page (the page with your photo), clear and complete.", "পাসপোর্টের তথ্য পাতা (যে পাতায় আপনার ছবি আছে), পরিষ্কার ও সম্পূর্ণ।"],
   updH: ["🪪 تحديث بياناتي", "🪪 Update my details", "🪪 আমার তথ্য হালনাগাদ"],
   updIntro: ["حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).", "Update only what changed — you can update your details any time (e.g. when your iqama or licence is renewed).", "শুধু যা বদলেছে তা হালনাগাদ করুন — যেকোনো সময় করতে পারবেন (যেমন ইকামা বা লাইসেন্স নবায়নের পর)।"],
   uIqL: ["🪪 الإقامة الرقمية من أبشر", "🪪 Digital iqama from Absher", "🪪 আবশের থেকে ডিজিটাল ইকামা"], uLicL: ["🚗 الرخصة الرقمية من أبشر", "🚗 Digital driving licence from Absher", "🚗 আবশের থেকে ডিজিটাল ড্রাইভিং লাইসেন্স"],
@@ -586,7 +591,7 @@ $("cSend").onclick = () => {
 
 /* ===== تحديث البيانات: الإقامة والرخصة والسيلفي والآيبان والجوال ===== */
 const IQ_DAYS = 90;   // الإقامة بتتجدد كل 3 شهور: بعد 90 يوم من آخر تحديث لصورتها بيظهر تنبيه للمندوب
-let PROF = null; const UPDF = { iqama: null, license: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", selfie: "uSelf" };
+let PROF = null; const UPDF = { iqama: null, license: null, passport: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", passport: "uPass", selfie: "uSelf" };
 const dW = n => LANG !== "ar" ? n : n === 0 ? "اليوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
 const daysTo = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.parse(riyadhDay() + "T00:00:00Z")) / 864e5); };
 function nowLine(rec, withExp) {
@@ -601,7 +606,7 @@ function nowLine(rec, withExp) {
 }
 function updPaint() {
   const P = PROF || {};
-  [["uIqNow", P.iq, 2], ["uLicNow", P.lic, 1], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
+  [["uIqNow", P.iq, 2], ["uLicNow", P.lic, 1], ["uPassNow", P.pass, 0], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
   $("uIbNow").textContent = P.ib4 || (ME && ME.ib) ? T("uIbHas", P.ib4 || ME.ib) : T("ibNowNone");
   // تنبيه في الرئيسية: إقامة أو رخصة منتهية أو قربت تنتهي، أو مش مسجلة
   const issues = [], none = [];
@@ -621,7 +626,7 @@ async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
   const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
   if (k === "selfie" && !img) return err("uErr", T("e_selfiepdf"));
-  if (k !== "selfie" && !img) return err("uErr", T("e_absher"));
+  if ((k === "iqama" || k === "license") && !img) return err("uErr", T("e_absher"));
   if (!pdf && !img) return err("uErr", T("e_atttype"));
   try { let o;
     if (pdf) { if (f.size >= ATT_BYTES) return err("uErr", T("e_attsize")); o = { t: "application/pdf", d: await readB64(f) }; }
