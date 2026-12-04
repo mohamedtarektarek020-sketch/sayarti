@@ -134,7 +134,7 @@ bdi{unicode-bidi:isolate}
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
       <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>آيبان</option><option>تحديث بيانات</option></select>
-      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option></select>
+      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>مطلوب تعديل</option></select>
       <select id="fp" aria-label="المشرف"><option value="">كل المشرفين</option></select>
     </div>
     <div class="list" id="list"></div>
@@ -144,7 +144,7 @@ bdi{unicode-bidi:isolate}
 <script>
 const API = "https://script.google.com/macros/s/AKfycbwgosZcM5Q2Rw1x_y0sDelBpurZC49xwO6JT-4zb9CdOoxGfxm7l7xKpxPR2LOBuZlIGg/exec";
 const STATUSES = ["جديد", "تحت المراجعة", "تمت الموافقة", "مرفوض", "تم الحل"];
-const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no" };
+const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = n => Number(n || 0).toLocaleString("en-US");
@@ -195,9 +195,22 @@ function render() {
     <div class="mt">رقم الطلب <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.replied ? ` · آخر رد <bdi dir="ltr">${esc(r.replied)}</bdi>` : ""}</div>
     ${r.by ? `<div class="mt">آخر رد بواسطة: <b>${esc(r.by)}</b></div>` : ""}
     ${r.log ? `<details class="mt"><summary>📜 سجل الردود (${String(r.log).split("\n").length})</summary><div class="det" style="white-space:pre-wrap">${esc(r.log)}</div></details>` : ""}
-    ${ROLE === "view" || ROLE === "sup" ? (r.reply ? `<div class="det"><b>رد ${esc(r.by || "الإدارة")}:</b> ${esc(r.reply)}</div>` : "") : `<div class="act"><select aria-label="الحالة">${STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}</select>
+    ${ROLE === "view" || ROLE === "sup" ? (r.reply ? `<div class="det"><b>رد ${esc(r.by || "الإدارة")}:</b> ${esc(r.reply)}</div>` : "") : r.type === "تحديث بيانات" ? updAct(r) : `<div class="act"><select aria-label="الحالة">${STATUSES.map(s => `<option ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}</select>
       <textarea aria-label="رد الإدارة" placeholder="الرد الذي سيظهر للمندوب">${esc(r.reply)}</textarea>${r.type === "شكوى" ? `<button type="button" class="rpick" data-rpick>📎 إرفاق صورة أو PDF مع الرد (حتى ${ATT_MAX} ملفات، أقل من 2 ميجا للملف)</button><input type="file" class="rfile" accept="image/*,application/pdf" multiple hidden><div class="rfiles">${(RATT[r.no] || []).map((f, i) => `<div><span>${f.t === "application/pdf" ? "📄" : "🖼️"} ${esc(f.n)}</span><button type="button" data-rrm="${i}" aria-label="حذف">×</button></div>`).join("")}</div><div class="rerr"></div>` : ""}<button type="button" class="save">حفظ</button></div>`}</div>`).join("")
     : '<div class="card hint" style="text-align:center;grid-column:1/-1">لا توجد طلبات مطابقة لهذا الفلتر.</div>';
+}
+/* تحديث البيانات: مفيش قبول ولا رفض — إما «تم الاطلاع» أو ملاحظة للمندوب (بتظهر عنده في «طلباتي» وفي الصفحة الرئيسية) */
+const UNOTES = ["البيانات غير صحيحة", "البيانات غير مكتملة", "الصور غير واضحة", "صورة الإقامة أو الرخصة ليست من تطبيق أبشر"];
+const updAct = r => `<div class="act uact"><select aria-label="الملاحظة"><option value="">اختر الملاحظة (إن وُجدت)</option>${UNOTES.map(n => `<option ${String(r.reply).startsWith(n) ? "selected" : ""}>${n}</option>`).join("")}</select>
+  <textarea aria-label="تفاصيل الملاحظة" placeholder="تفاصيل الملاحظة (اختياري) — مثال: صورة الرخصة غير واضحة، يرجى رفعها مرة أخرى">${esc(UNOTES.reduce((s, n) => s.startsWith(n) ? s.slice(n.length).replace(/^ — /, "") : s, String(r.reply || "")))}</textarea>
+  <button type="button" data-u="fix">⚠️ إرسال الملاحظة للمندوب</button><button type="button" data-u="ok" style="background:var(--good);color:#fff">✔️ تم الاطلاع — البيانات سليمة</button><div class="rerr"></div></div>`;
+async function updSave(b) {
+  const card = b.closest(".rq"), no = card.dataset.no, note = card.querySelector(".uact select").value, txt = card.querySelector(".uact textarea").value.trim();
+  const fix = b.dataset.u === "fix", reply = fix ? [note, txt].filter(Boolean).join(" — ") : "";
+  if (fix && !reply) { card.querySelector(".rerr").textContent = "اختر الملاحظة أو اكتب تفاصيلها."; return; }
+  const status = fix ? "مطلوب تعديل" : "تم الحل", label = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try { const j = await call({ action: "admin_update", no, status, reply }); if (!j.ok) throw 0; const r = LIST.find(x => x.no === no); r.status = status; r.reply = reply; r.replied = "الآن"; render(); toast(fix ? "تم إرسال الملاحظة ✔ — ستظهر للمندوب" : "تم ✔"); }
+  catch (x) { toast("لم يتم الحفظ — يرجى المحاولة مرة أخرى"); b.disabled = false; b.textContent = label; }
 }
 /* فتح المرفق جوه الصفحة (الملف بيتجاب من الخادم بعد التأكد من الصلاحية) */
 let VURL = null;
@@ -218,6 +231,7 @@ $("list").addEventListener("click", async e => {
   const fb = e.target.closest("[data-file]"); if (fb) { openFile(fb); return; }
   const pk = e.target.closest("[data-rpick]"); if (pk) { pk.parentElement.querySelector(".rfile").click(); return; }
   const rm = e.target.closest("[data-rrm]"); if (rm) { const no = rm.closest(".rq").dataset.no; (RATT[no] || []).splice(+rm.dataset.rrm, 1); drawR(rm.closest(".rq")); return; }
+  const ub = e.target.closest(".uact button[data-u]"); if (ub) { updSave(ub); return; }
   const b = e.target.closest(".act button.save"); if (!b) return;
   const card = b.closest(".rq"), no = card.dataset.no, status = card.querySelector("select").value, reply = card.querySelector("textarea").value.trim(), files = RATT[no] || [];
   b.disabled = true; b.innerHTML = '<span class="spin"></span>' + (files.length ? " جاري رفع المرفقات..." : "");

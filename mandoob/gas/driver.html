@@ -190,6 +190,7 @@ bdi{unicode-bidi:isolate}
   <section id="vUpd" class="hidden">
     <button class="back" type="button" data-go="home" data-t="back">→ رجوع</button>
     <div class="card"><h2 data-t="updH">🪪 تحديث بياناتي</h2>
+      <div class="updbox hidden" id="uFix" role="alert"></div>
       <div class="hint" data-t="updIntro">حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).</div>
       <div class="doc"><label data-t="uIqL">🪪 صورة الإقامة</label><div class="now" id="uIqNow"></div>
         <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div></div>
@@ -326,6 +327,8 @@ const L = {
   nowOld: ["⏳ آخر تحديث {0} — مرّ أكثر من 3 أشهر، يرجى رفع صورة الإقامة بعد التجديد", "⏳ Last updated {0} — over 3 months ago, please upload your renewed iqama", "⏳ শেষ হালনাগাদ {0} — ৩ মাসের বেশি হয়েছে, নবায়নকৃত ইকামা আপলোড করুন"],
   e_uagree: ["يرجى الإقرار بأن الصور والبيانات صحيحة وتخصك.", "Please confirm the photos and details are correct and yours.", "অনুগ্রহ করে নিশ্চিত করুন যে ছবি ও তথ্য সঠিক এবং আপনার।"],
   remOld: ["⏳ مرّ أكثر من 3 أشهر على آخر تحديث لصورة الإقامة — يرجى رفع صورة الإقامة المجدَّدة من أبشر.", "⏳ Your iqama photo was last updated over 3 months ago — please upload the renewed iqama from Absher.", "⏳ ইকামার ছবি ৩ মাসের বেশি আগে হালনাগাদ হয়েছে — আবশের থেকে নবায়নকৃত ইকামা আপলোড করুন।"],
+  stUpdOk: ["✅ تم الاستلام", "✅ Received", "✅ গৃহীত"], stUpdFix: ["⚠️ مطلوب تعديل", "⚠️ Needs correction", "⚠️ সংশোধন প্রয়োজন"],
+  remFix: ["⚠️ ملاحظة الإدارة على بياناتك: {0} — يرجى تعديلها وإرسالها مرة أخرى.", "⚠️ Management note on your details: {0} — please correct and resend.", "⚠️ আপনার তথ্যে ব্যবস্থাপনার মন্তব্য: {0} — সংশোধন করে আবার পাঠান।"],
   uPickShot: ["🖼️ اختيار لقطة الشاشة من الصور", "🖼️ Choose the screenshot from your photos", "🖼️ ছবি থেকে স্ক্রিনশট বেছে নিন"],
   e_absher: ["صورة الإقامة والرخصة يجب أن تكون لقطة شاشة (صورة) من تطبيق أبشر، وليست ملف PDF.", "The iqama and licence must be a screenshot (image) from the Absher app, not a PDF.", "ইকামা ও লাইসেন্স অবশ্যই আবশের অ্যাপের স্ক্রিনশট (ছবি) হতে হবে, PDF নয়।"], uSelfL: ["🤳 صورة شخصية (سيلفي)", "🤳 Selfie photo", "🤳 সেলফি ছবি"],
   uPickDoc: ["📷 تصوير أو اختيار صورة / PDF", "📷 Take or choose a photo / PDF", "📷 ছবি তুলুন বা ছবি / PDF বেছে নিন"], uPickSelf: ["🤳 التقاط صورة شخصية", "🤳 Take a selfie", "🤳 সেলফি তুলুন"],
@@ -591,7 +594,7 @@ $("cSend").onclick = () => {
 
 /* ===== تحديث البيانات: الإقامة والرخصة والسيلفي والآيبان والجوال ===== */
 const IQ_DAYS = 90;   // الإقامة بتتجدد كل 3 شهور: بعد 90 يوم من آخر تحديث لصورتها بيظهر تنبيه للمندوب
-let PROF = null; const UPDF = { iqama: null, license: null, passport: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", passport: "uPass", selfie: "uSelf" };
+let PROF = null, FIX = ""; const UPDF = { iqama: null, license: null, passport: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", passport: "uPass", selfie: "uSelf" };
 const dW = n => LANG !== "ar" ? n : n === 0 ? "اليوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
 const daysTo = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.parse(riyadhDay() + "T00:00:00Z")) / 864e5); };
 function nowLine(rec, withExp) {
@@ -611,6 +614,8 @@ function updPaint() {
   // تنبيه في الرئيسية: إقامة أو رخصة منتهية أو قربت تنتهي، أو مش مسجلة
   const issues = [], none = [];
   [["remIq", P.iq], ["remLic", P.lic]].forEach(([k, rec]) => { if (!rec) { none.push(T(k)); return; } const d = daysTo(rec.exp); if (d != null && d < 0) issues.push(T("remExp", T(k))); else if (d != null && d <= 15) issues.push(T("remSoon", T(k), dW(d))); });
+  if (FIX) issues.unshift(T("remFix", FIX));
+  const fx = $("uFix"); if (fx) { fx.classList.toggle("hidden", !FIX); fx.textContent = FIX ? T("remFix", FIX) : ""; }
   if (P.iq) { const a = daysTo(P.iq.at); if (a != null && a < -IQ_DAYS) issues.push(T("remOld")); }
   if (PROF !== null && none.length) issues.push(T("remNone", none.join(" + ")));
   $("updBox").classList.toggle("hidden", !issues.length); $("updMsg").innerHTML = issues.map(esc).join("<br>");
@@ -618,7 +623,7 @@ function updPaint() {
 }
 async function loadProf() {
   if (!API || !IQ) return;
-  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
+  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; if (PROF.ph && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; updPaint(); } catch (e) {}
 }
 function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
@@ -672,7 +677,7 @@ const ibBank = v => { const x = ibClean(v); return /^SA\d{4}/.test(x) ? (BANKS[x
 const ibFmt = x => x.replace(/(.{4})/g, "$1 ").trim();
 $("aIban").addEventListener("input", () => { err("aErr", ""); const x = ibClean($("aIban").value); $("ibBank").textContent = x.length >= 6 ? (ibBank(x) + (x.length === 24 ? (ibOk(x) ? T("ibGood") : T("ibBad")) : "")) : ""; });
 
-const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no" };
+const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
 /* مرفقات رد الإدارة: بتتفتح جوه الصفحة بعد التأكد من الإقامة ورمز التحقق */
 const rattHtml = r => r.ratt && r.ratt.length ? `<div class="ratt">${T("rattL")}: ${r.ratt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "";
 let VURL = null;
@@ -697,7 +702,7 @@ async function loadList() {
   try {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
-    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${ST[r.status] || "s-new"}">${esc(T(r.status))}</span></div>
+    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
       <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
