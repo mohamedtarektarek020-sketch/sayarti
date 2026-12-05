@@ -133,7 +133,7 @@ bdi{unicode-bidi:isolate}
       <div class="kp" id="kp"></div></div>
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
-      <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>آيبان</option><option>تحديث بيانات</option></select>
+      <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>تحديث بيانات</option></select>
       <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>مطلوب تعديل</option></select>
       <select id="fp" aria-label="المشرف"><option value="">كل المشرفين</option></select>
     </div>
@@ -179,7 +179,7 @@ async function load(silent) {
 }
 function filtered() {
   const q = $("fq").value.trim(), t = $("ft").value, s = $("fs").value, p = $("fp").value;
-  return LIST.filter(r => (!q || String(r.name).includes(q) || String(r.iq).includes(q) || String(r.no).includes(q)) && (!t || r.type === t)
+  return LIST.filter(r => (!q || String(r.name).includes(q) || String(r.iq).includes(q) || String(r.no).includes(q)) && (!t || r.type === t || (t === "تحديث بيانات" && r.type === "آيبان"))
     && (!s || (s === "open" ? (r.status === "جديد" || r.status === "تحت المراجعة") : r.status === s)) && (!p || r.sup === p));
 }
 function render() {

@@ -1,0 +1,1 @@
+{"gs": [], "driver": [], "admin": [["<option>آيبان</option><option>تحديث بيانات</option>", "<option>تحديث بيانات</option>"], ["&& (!t || r.type === t)", "&& (!t || r.type === t || (t === \"تحديث بيانات\" && r.type === \"آيبان\"))"]]}
