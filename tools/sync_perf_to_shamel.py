@@ -94,13 +94,13 @@ newMonth = perf.get('monthYm') != mym
 # شهر جديد: الطلبات والتقييم تبدأ من الأول، لكن الشهر اللي فات يتحفظ (prev) عشان راتبه ومديونيته
 # (ومنها البنزين) يفضلوا ظاهرين لحد يوم قفل الراتب (الشامل بيحسبها من prev لحد اليوم ده)
 if newMonth and perf.get('monthYm') is not None and perf.get('byIq'):
-    perf['prev'] = {'byIq': perf['byIq'], 'monthYm': perf['monthYm'], 'lastDate': perf.get('lastDate'), 'dates': perf.get('dates'), 'count': perf.get('count')}
+    perf['prev'] = {'byIq': perf['byIq'], 'monthYm': perf['monthYm'], 'lastDate': perf.get('lastDate'), 'dates': perf.get('dates'), 'count': perf.get('count'), 'archive': perf.pop('archive', None) or {}}
     if perf.get('debtYm') is None: perf['debtYm'] = perf['monthYm']
     perf.pop('src', None); perf['dates'] = {'H': None, 'K': None}
 CO = {'k': 'كيتا', 'h': 'هنجر'}
 base = lambda i: re.sub(r'[a-z]+$', '', str(i), flags=re.I)
 
-def merge(by, accs, sysLast, prune):
+def merge(by, accs, sysLast, archive=None):
     upd = add = rem = 0
     for x in accs:
         lst = by.setdefault(x['iq'], [])
@@ -122,25 +122,29 @@ def merge(by, accs, sysLast, prune):
             for k in ('city', 'supervisor', 'name'):
                 if not e.get(k) and rec[k]: e[k] = rec[k]
             if json.dumps(e, sort_keys=True, ensure_ascii=False) != before: upd += 1
-    if prune:  # أي حساب كيتا/هنجر مش موجود في نظام الأداء (زي حساب اتقسم على أكتر من مندوب) يتشال، إلا لو متحدّث يدوي بعد آخر يوم
+    if archive is not None:  # أي حساب كيتا/هنجر مش موجود في نظام الأداء (زي حساب اتقسم على أكتر من مندوب) مابيتمسحش:
+        # بيتنقل للأرشيف (archive) كتوثيق للماضي، ومابيدخلش في الإجماليات ولا الرواتب — إلا لو متحدّث يدوي بعد آخر يوم فيفضل زي ما هو
         keep = {(x['iq'], str(x['id'])) for x in accs}
+        now = datetime.date.today().isoformat()
         for iq in list(by):
-            n0 = len(by[iq])
-            by[iq] = [a for a in by[iq] if a.get('company') not in ('كيتا', 'هنجر') or (iq, str(a.get('id'))) in keep or (a.get('asOf') or {}).get('__d', '')[:10] > sysLast]
-            rem += n0 - len(by[iq])
+            stay = []
+            for a in by[iq]:
+                if a.get('company') not in ('كيتا', 'هنجر') or (iq, str(a.get('id'))) in keep or (a.get('asOf') or {}).get('__d', '')[:10] > sysLast: stay.append(a)
+                else: archive.setdefault(iq, []).append(dict(a, archivedAt=now)); rem += 1
+            by[iq] = stay
             if not by[iq]: del by[iq]
     return upd, add, rem
 
 sysLast = datetime.date(y, mo, last).isoformat() if last else ''
 by = {} if newMonth else perf.get('byIq', {})
-upd, add, rem = merge(by, accs, sysLast, EX is not None)
+upd, add, rem = merge(by, accs, sysLast, perf.setdefault('archive', {}) if EX is not None else None)
 pupd = padd = prem = 0
 pv = perf.get('prev') or {}
 if EX is not None and pv.get('byIq') and pv.get('monthYm') is not None and not pv.get('closed'):
     pym = f"{pv['monthYm'] // 12}-{pv['monthYm'] % 12 + 1:02d}"
     if pym in EX['months']:
         pl = EX['months'][pym].get('lastDay') or 31
-        pupd, padd, prem = merge(pv['byIq'], from_extract(EX['months'][pym]), f"{pym}-{int(pl):02d}", True)
+        pupd, padd, prem = merge(pv['byIq'], from_extract(EX['months'][pym]), f"{pym}-{int(pl):02d}", pv.setdefault('archive', {}))
         pv['count'] = sum(len(v) for v in pv['byIq'].values())
 
 def verify(D):
@@ -163,5 +167,5 @@ inner = json.dumps(D, ensure_ascii=False, separators=(',', ':'))
 js = json.dumps(inner, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
 s2 = s[:m.start(1)] + js + s[m.end(1):]
 open(out_path, 'w', encoding='utf8').write(s2)
-print(f'SYNCED month={ym} lastDay={last} updated={upd} added={add} removed={rem} prevUpdated={pupd + padd + prem} accounts={perf["count"]}')
+print(f'SYNCED month={ym} lastDay={last} updated={upd} added={add} archived={rem} prevUpdated={pupd + padd + prem} accounts={perf["count"]}')
 verify(D)
