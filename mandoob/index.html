@@ -382,7 +382,7 @@ const L = {
   e_limit: ["وصلت إلى الحد الأقصى للطلبات اليوم. يرجى المحاولة غدًا.", "You reached today's request limit. Please try tomorrow.", "আজকের আবেদনের সীমা শেষ। আগামীকাল চেষ্টা করুন।"],
   e_open: ["لديك طلب سلفة ما زال قيد المراجعة. يرجى انتظار الرد عليه أولًا.", "You have an advance request still under review. Please wait for its reply first.", "আপনার একটি অগ্রিমের আবেদন এখনও পর্যালোচনাধীন। আগে সেটির উত্তরের জন্য অপেক্ষা করুন।"],
   e_amount: ["أدخل مبلغًا صحيحًا.", "Enter a valid amount.", "সঠিক পরিমাণ লিখুন।"],
-  e_iban: ["رقم الآيبان غير صحيح — يرجى مراجعته من تطبيق البنك.", "The IBAN is not valid — check it in your bank app.", "IBAN সঠিক নয় — আপনার ব্যাংক অ্যাপ থেকে যাচাই করুন।"],
+  e_iban: ["عدد أرقام الآيبان صحيح، لكن فيه رقم مكتوب خطأ. يرجى نسخ الآيبان من تطبيق البنك ولصقه بدل كتابته يدويًا، أو اترك خانة الآيبان فارغة وأرسل باقي البيانات.", "The IBAN has the right length but one digit is wrong. Please copy it from your bank app and paste it instead of typing, or leave the IBAN empty and send the rest.", "IBAN-এর দৈর্ঘ্য ঠিক আছে কিন্তু একটি সংখ্যা ভুল। ব্যাংক অ্যাপ থেকে কপি করে পেস্ট করুন, অথবা IBAN খালি রেখে বাকি তথ্য পাঠান।"],
   e_details: ["اكتب تفاصيل الشكوى.", "Write the complaint details.", "অভিযোগের বিস্তারিত লিখুন।"],
   e_iq: ["رقم الإقامة غير صحيح.", "The Iqama number is not valid.", "ইকামা নম্বর সঠিক নয়।"],
   attL: ["إرفاق مستندات (اختياري)", "Attach documents (optional)", "নথি সংযুক্ত করুন (ঐচ্ছিক)"],
@@ -582,7 +582,7 @@ $("aSend").onclick = () => {
   if (amt > 20000) return err("aErr", T("e_amtBig"));
   if (!$("aReason").value) return err("aErr", T("e_reason"));
   const ib = ibClean($("aIban").value);
-  if (!ibOk(ib)) return err("aErr", T("e_ibFmt"));
+  if (!ibOk(ib)) return err("aErr", T(/^SA\d{22}$/.test(ib) ? "e_iban" : "e_ibFmt"));
   const holder = ME.n || "";
   if (!phOk($("aPh").value)) return err("aErr", T("e_phone"));
   if (!$("aOk").checked) return err("aErr", T("e_agree"));
@@ -657,7 +657,7 @@ const uPhOk = s => /^05\d{8}$/.test(s) || (/^\d{9,15}$/.test(s) && !/^0/.test(s)
 $("uSend").onclick = () => {
   err("uErr", "");
   const ibRaw = $("uIban").value.trim(), ib = ibClean(ibRaw);
-  if (ibRaw && !ibOk(ib)) return err("uErr", T("e_ibFmt"));
+  if (ibRaw && !ibOk(ib)) return err("uErr", T(/^SA\d{22}$/.test(ib) ? "e_iban" : "e_ibFmt"));
   const ph = uPhClean($("uPh").value);
   if (!/^05\d{8}$/.test(ph)) return err("uErr", T("e_uphone"));
   const ph2 = uPhClean($("uPh2").value); if (ph2 && !uPhOk(ph2)) return err("uErr", T("e_uphone2"));
