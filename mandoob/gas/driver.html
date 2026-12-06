@@ -69,6 +69,8 @@ button{font:inherit;cursor:pointer}
 .ic.u{background:var(--good-bg)}
 .doc{margin-top:14px;padding:4px 12px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
 .doc .absher{margin:4px 0 2px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-weight:600}
+.doc .sub{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.doc .sub b{font-size:15px}
 .doc .now{font-size:13px;margin-top:4px;line-height:1.7}
 .doc .now.ok{color:var(--good)}.doc .now.warn{color:#b45309}.doc .now.bad{color:var(--bad)}
 .doc .now button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:2px 10px;font:inherit;font-size:12.5px;margin-inline-start:6px;cursor:pointer}
@@ -196,6 +198,11 @@ bdi{unicode-bidi:isolate}
         <div class="hint absher" data-t="uIqAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «هوية مقيم»، ثم خذ لقطة شاشة (سكرين شوت) تظهر فيها البطاقة كاملة.</div><input type="file" id="uIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="iqama"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uIqP"></div></div>
       <div class="doc"><label data-t="uLicL">🚗 صورة رخصة القيادة</label><div class="now" id="uLicNow"></div>
         <div class="hint absher" data-t="uLicAbsher">افتح تطبيق أبشر ← «وثائقي الرقمية» ← «رخصة القيادة»، ثم خذ لقطة شاشة تظهر فيها الرخصة كاملة.</div><input type="file" id="uLicF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="license"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLicP"></div></div>
+      <div class="doc"><label data-t="uXLicL">🪪 رخص قيادة أخرى (اختياري)</label>
+        <div class="hint" data-t="uXLicHint">إذا كانت لديك رخصة دراجة نارية أو نقل عام أو نقل خفيف، أرفق لقطة شاشة لكل رخصة من تطبيق أبشر.</div>
+        <div class="sub"><b data-t="uMotoL">🏍️ رخصة دراجة نارية</b><div class="now" id="uMotoNow"></div><input type="file" id="uMotoF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="moto"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uMotoP"></div></div>
+        <div class="sub"><b data-t="uPubL">🚌 رخصة نقل عام</b><div class="now" id="uPubNow"></div><input type="file" id="uPubF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="pub"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uPubP"></div></div>
+        <div class="sub"><b data-t="uLightL">🚚 رخصة نقل خفيف</b><div class="now" id="uLightNow"></div><input type="file" id="uLightF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-upick="light"><span data-t="uPickShot">🖼️ اختيار لقطة الشاشة من الصور</span></button><div class="pick" id="uLightP"></div></div></div>
       <div class="doc"><label data-t="uPassL">🛂 صورة جواز السفر</label><div class="now" id="uPassNow"></div>
         <div class="hint" data-t="uPassHint">صفحة البيانات في الجواز (الصفحة التي فيها صورتك)، واضحة وكاملة.</div>
         <input type="file" id="uPassF" accept="image/*,application/pdf" class="hidden"><button type="button" class="attBtn" data-upick="passport"><span data-t="uPickDoc">📷 تصوير أو اختيار صورة / PDF</span></button><div class="pick" id="uPassP"></div></div>
@@ -208,6 +215,7 @@ bdi{unicode-bidi:isolate}
       <div class="hint" data-t="uPhHint">رقم جوال سعودي (05xxxxxxxx).</div>
       <label for="uPh2" data-t="uPh2L">📞 رقم جوال إضافي (اختياري)</label><input id="uPh2" type="tel" inputmode="tel" maxlength="18" placeholder="967xxxxxxxxx" dir="ltr">
       <div class="hint" data-t="uPh2Hint">رقم للتواصل معك أثناء الإجازة، ويمكن أن يكون من بلدك؛ اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx أو 20xxxxxxxxxx).</div>
+      <label for="uNote" data-t="uNoteL">📝 ملاحظة (اختياري)</label><textarea id="uNote" maxlength="500" style="min-height:80px" placeholder="مثال: تعذّر عليّ إرفاق صورة الجواز لأنه لدى الكفيل." data-tp="uNotePh"></textarea>
       <label class="chk"><input type="checkbox" id="uOk"> <span data-t="uAgree">أقر بأن الصور والبيانات المرفقة صحيحة وتخصني.</span></label>
       <button class="main" id="uSend" type="button" data-t="uSend">إرسال التحديث</button>
       <div class="err" id="uErr"></div>
@@ -320,6 +328,13 @@ const L = {
   updT1: ["تحديث بياناتي", "Update my details", "আমার তথ্য হালনাগাদ"],
   updT2: ["صورة الإقامة والرخصة والجواز، صورة شخصية، الآيبان ورقم الجوال", "Iqama, licence & passport photos, selfie, IBAN and phone", "ইকামা, লাইসেন্স ও পাসপোর্টের ছবি, সেলফি, IBAN ও ফোন নম্বর"],
   uPassL: ["🛂 صورة جواز السفر", "🛂 Passport photo", "🛂 পাসপোর্টের ছবি"],
+  uXLicL: ["🪪 رخص قيادة أخرى (اختياري)", "🪪 Other driving licences (optional)", "🪪 অন্যান্য ড্রাইভিং লাইসেন্স (ঐচ্ছিক)"],
+  uXLicHint: ["إذا كانت لديك رخصة دراجة نارية أو نقل عام أو نقل خفيف، أرفق لقطة شاشة لكل رخصة من تطبيق أبشر.", "If you have a motorcycle, public transport or light transport licence, attach an Absher screenshot of each one.", "আপনার মোটরসাইকেল, পাবলিক ট্রান্সপোর্ট বা লাইট ট্রান্সপোর্ট লাইসেন্স থাকলে, প্রতিটির আবশের স্ক্রিনশট দিন।"],
+  uMotoL: ["🏍️ رخصة دراجة نارية", "🏍️ Motorcycle licence", "🏍️ মোটরসাইকেল লাইসেন্স"],
+  uPubL: ["🚌 رخصة نقل عام", "🚌 Public transport licence", "🚌 পাবলিক ট্রান্সপোর্ট লাইসেন্স"],
+  uLightL: ["🚚 رخصة نقل خفيف", "🚚 Light transport licence", "🚚 লাইট ট্রান্সপোর্ট লাইসেন্স"],
+  uNoteL: ["📝 ملاحظة (اختياري)", "📝 Note (optional)", "📝 নোট (ঐচ্ছিক)"],
+  uNotePh: ["مثال: تعذّر عليّ إرفاق صورة الجواز لأنه لدى الكفيل.", "Example: I couldn't attach my passport because the sponsor has it.", "উদাহরণ: পাসপোর্ট স্পনসরের কাছে থাকায় আমি এর ছবি দিতে পারিনি।"],
   uPassHint: ["صفحة البيانات في الجواز (الصفحة التي فيها صورتك)، واضحة وكاملة.", "The passport data page (the page with your photo), clear and complete.", "পাসপোর্টের তথ্য পাতা (যে পাতায় আপনার ছবি আছে), পরিষ্কার ও সম্পূর্ণ।"],
   updH: ["🪪 تحديث بياناتي", "🪪 Update my details", "🪪 আমার তথ্য হালনাগাদ"],
   updIntro: ["حدِّث ما تغيّر فقط — يمكنك تحديث بياناتك في أي وقت (مثلًا عند تجديد الإقامة أو الرخصة).", "Update only what changed — you can update your details any time (e.g. when your iqama or licence is renewed).", "শুধু যা বদলেছে তা হালনাগাদ করুন — যেকোনো সময় করতে পারবেন (যেমন ইকামা বা লাইসেন্স নবায়নের পর)।"],
@@ -359,7 +374,7 @@ const L = {
   tUpd: ["🪪 تحديث بيانات", "🪪 Details update", "🪪 তথ্য হালনাগাদ"],
   doneUpd: ["تم إرسال تحديث بياناتك", "Your details update was sent", "আপনার তথ্য হালনাগাদ পাঠানো হয়েছে"],
   autoUpd: ["تم استلام تحديث بياناتك ✅ وسيتم مراجعته من الإدارة.", "We received your update ✅ The management will review it.", "আপনার হালনাগাদ পেয়েছি ✅ ব্যবস্থাপনা যাচাই করবে।"],
-  e_updnone: ["لم تُضِف أي تحديث — أرفق صورة أو اكتب الآيبان أو رقم جوال جديد.", "Nothing to send — add a photo, an IBAN or a new phone number.", "পাঠানোর কিছু নেই — ছবি, IBAN বা নতুন ফোন নম্বর যোগ করুন।"],
+  e_updnone: ["لم تُضِف أي تحديث — أرفق صورة أو اكتب الآيبان أو رقم جوال جديد أو ملاحظة.", "Nothing to send — add a photo, an IBAN, a new phone number or a note.", "পাঠানোর কিছু নেই — ছবি, IBAN, নতুন ফোন নম্বর বা নোট যোগ করুন।"],
   e_iqexp: ["أدخل تاريخ انتهاء الإقامة.", "Enter the iqama expiry date.", "ইকামার মেয়াদ শেষের তারিখ দিন।"],
   e_licexp: ["أدخل تاريخ انتهاء الرخصة.", "Enter the licence expiry date.", "লাইসেন্সের মেয়াদ শেষের তারিখ দিন।"],
   e_selfiepdf: ["الصورة الشخصية يجب أن تكون صورة وليست ملف PDF.", "The selfie must be a photo, not a PDF.", "সেলফি অবশ্যই ছবি হতে হবে, PDF নয়।"],
@@ -599,7 +614,7 @@ $("cSend").onclick = () => {
 
 /* ===== تحديث البيانات: الإقامة والرخصة والسيلفي والآيبان والجوال ===== */
 const IQ_DAYS = 90;   // الإقامة بتتجدد كل 3 شهور: بعد 90 يوم من آخر تحديث لصورتها بيظهر تنبيه للمندوب
-let PROF = null, FIX = ""; const UPDF = { iqama: null, license: null, passport: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", passport: "uPass", selfie: "uSelf" };
+let PROF = null, FIX = ""; const UPDF = { iqama: null, license: null, moto: null, pub: null, light: null, passport: null, selfie: null }, UID = { iqama: "uIq", license: "uLic", moto: "uMoto", pub: "uPub", light: "uLight", passport: "uPass", selfie: "uSelf" };
 const dW = n => LANG !== "ar" ? n : n === 0 ? "اليوم" : n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
 const daysTo = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; return Math.round((Date.UTC(+m[1], m[2] - 1, +m[3]) - Date.parse(riyadhDay() + "T00:00:00Z")) / 864e5); };
 function nowLine(rec, withExp) {
@@ -615,6 +630,7 @@ function nowLine(rec, withExp) {
 function updPaint() {
   const P = PROF || {};
   [["uIqNow", P.iq, 2], ["uLicNow", P.lic, 1], ["uPassNow", P.pass, 0], ["uSelfNow", P.self, 0]].forEach(([id, rec, e]) => { const [c, h] = nowLine(rec, e); const el = $(id); el.className = "now " + c; el.innerHTML = h; });
+  [["uMotoNow", P.moto], ["uPubNow", P.pub], ["uLightNow", P.light]].forEach(([id, rec]) => { const el = $(id); if (!rec) { el.className = "now"; el.innerHTML = ""; return; } const [c, h] = nowLine(rec, 0); el.className = "now " + c; el.innerHTML = h; });
   $("uIbNow").textContent = P.ib4 || (ME && ME.ib) ? T("uIbHas", P.ib4 || ME.ib) : T("ibNowNone");
   // تنبيه في الرئيسية: إقامة أو رخصة منتهية أو قربت تنتهي، أو مش مسجلة
   const issues = [], none = [];
@@ -630,13 +646,13 @@ async function loadProf() {
   if (!API || !IQ) return;
   try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; const sa = /^05\d{8}$/.test(uPhClean(PROF.ph || "")); if (PROF.ph && sa && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; if (!$("uPh2").dataset.typed) $("uPh2").value = PROF.ph2 || (PROF.ph && !sa ? PROF.ph : ""); updPaint(); } catch (e) {}
 }
-function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; delete $("uPh2").dataset.typed; }
+function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban", "uNote"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; delete $("uPh2").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
 async function pickDoc(k, f) {
   err("uErr", ""); if (!f) return;
   const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
   if (k === "selfie" && !img) return err("uErr", T("e_selfiepdf"));
-  if ((k === "iqama" || k === "license") && !img) return err("uErr", T("e_absher"));
+  if (k !== "passport" && k !== "selfie" && !img) return err("uErr", T("e_absher"));
   if (!pdf && !img) return err("uErr", T("e_atttype"));
   try { let o;
     if (pdf) { if (f.size >= ATT_BYTES) return err("uErr", T("e_attsize")); o = { t: "application/pdf", d: await readB64(f) }; }
@@ -665,9 +681,10 @@ $("uSend").onclick = () => {
   const ph2Changed = ph2 !== uPhClean((PROF && PROF.ph2) || "");
   const oldPh = uPhClean((PROF && PROF.ph) || (ME && ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : "")), phChanged = ph !== oldPh;
   const docs = {}; for (const k in UPDF) if (UPDF[k]) docs[k] = { t: UPDF[k].t, d: UPDF[k].d };
-  if (!Object.keys(docs).length && !ib && !phChanged && !ph2Changed) return err("uErr", T("e_updnone"));
+  const note = $("uNote").value.trim().slice(0, 500);
+  if (!Object.keys(docs).length && !ib && !phChanged && !ph2Changed && !note) return err("uErr", T("e_updnone"));
   if (!$("uOk").checked) return err("uErr", T("e_uagree"));
-  const p = Object.assign(payload("تحديث بيانات"), { docs, phone: ph, phoneChanged: phChanged, phone2: ph2, phone2Changed: ph2Changed });
+  const p = Object.assign(payload("تحديث بيانات"), { docs, note, phone: ph, phoneChanged: phChanged, phone2: ph2, phone2Changed: ph2Changed });
   if (ib) Object.assign(p, { iban: ib, bank: ibBank(ib), holder: ME.n || "" });
   send(p, $("uSend"), "uErr");
 };
