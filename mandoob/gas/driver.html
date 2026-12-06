@@ -104,6 +104,11 @@ h2{font-size:18px;margin:0 0 4px;font-weight:800}
 .req .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .req .t1{font-weight:800}
 .req .t2{color:var(--muted);font-size:13.5px;margin-top:4px}
+.req .drep{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px;line-height:1.6}
+.req .drep small{opacity:.7}
+.req .rbtn{margin-top:10px;width:100%;padding:10px;border:1.5px solid var(--accent);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-weight:800;cursor:pointer}
+.rform{margin-top:10px}.rform textarea{min-height:90px}
+.rbox{background:#eef2ff;border-color:#6366f1;color:#312e81}.rbox button{background:#6366f1}
 .req .rep{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.6}
 .pill{font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .s-new{background:var(--accent-soft);color:var(--accent)} .s-rev{background:var(--warn-bg);color:var(--warn)} .s-ok{background:var(--good-bg);color:var(--good)} .s-no{background:var(--bad-bg);color:var(--bad)}
@@ -141,6 +146,7 @@ bdi{unicode-bidi:isolate}
   <section id="vHome" class="hidden">
     <div class="card lift"><div class="who"><div><div class="nm" id="whoName"></div><div class="meta" id="whoMeta"></div></div><button class="ghost" id="outBtn" type="button" data-t="logout">خروج</button></div></div>
     <div class="pausebox hidden" id="pauseBox" role="alert" data-t="advPaused"></div>
+    <div class="updbox rbox hidden" id="repBox" role="alert"><div id="repMsg"></div><button type="button" data-go="list" data-t="repGo">فتح طلباتي والرد</button></div>
     <div class="updbox hidden" id="updBox" role="alert"><div id="updMsg"></div><button type="button" data-go="upd" data-t="updNowBtn">تحديث بياناتي الآن</button></div>
     <div class="choices">
       <button class="choice" type="button" data-go="adv"><span class="ic m">💰</span><span><div class="t1" data-t="advT1">طلب سلفة</div><div class="t2">اطلب مبلغًا مقدمًا يُخصم من راتبك</div></span></button>
@@ -233,6 +239,9 @@ bdi{unicode-bidi:isolate}
     <button class="back" type="button" data-go="home" data-t="back">→ رجوع</button>
     <h2 style="margin:0 4px 10px" data-t="listH">📋 طلباتي</h2>
     <div id="lBox"></div>
+    <div id="rForm" class="rform hidden"><textarea id="rTxt" maxlength="1000" placeholder="اكتب ردك هنا" data-tp="repPh"></textarea>
+      <input type="file" id="rFile" accept="image/*,application/pdf" multiple class="hidden"><button type="button" class="attBtn" data-pick="r"><span data-t="repAtt">📎 إرفاق صورة أو PDF (اختياري)</span></button><div class="files" id="rFiles"></div>
+      <button class="main" id="rSend" type="button" data-t="repSend">إرسال الرد</button><div class="err" id="rErr"></div></div>
   </section>
 
 </div>
@@ -383,6 +392,18 @@ const L = {
   e_uphone2: ["رقم الجوال الإضافي غير صحيح — اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx).", "The additional number is not valid — write it with the country code (e.g. 967xxxxxxxxx).", "অতিরিক্ত নম্বরটি সঠিক নয় — দেশের কোডসহ লিখুন।"],
   "جديد": ["جديد", "New", "নতুন"], "تحت المراجعة": ["تحت المراجعة", "Under review", "পর্যালোচনাধীন"], "تمت الموافقة": ["تمت الموافقة", "Approved", "অনুমোদিত"],
   "مرفوض": ["مرفوض", "Rejected", "প্রত্যাখ্যাত"], "تم الحل": ["تم الحل", "Resolved", "সমাধান হয়েছে"],
+  repBtn: ["✍️ الرد على الإدارة", "✍️ Reply to management", "✍️ ম্যানেজমেন্টকে উত্তর দিন"],
+  repAllowed: ["يمكنك الرد على هذا الطلب.", "You can reply to this request.", "আপনি এই আবেদনের উত্তর দিতে পারেন।"],
+  repMine: ["ردك", "Your reply", "আপনার উত্তর"],
+  repPh: ["اكتب ردك هنا", "Write your reply here", "এখানে আপনার উত্তর লিখুন"],
+  repAtt: ["📎 إرفاق صورة أو PDF (اختياري)", "📎 Attach a photo or PDF (optional)", "📎 ছবি বা PDF যুক্ত করুন (ঐচ্ছিক)"],
+  repSend: ["إرسال الرد", "Send reply", "উত্তর পাঠান"],
+  repSent: ["تم إرسال ردك ✅", "Your reply was sent ✅", "আপনার উত্তর পাঠানো হয়েছে ✅"],
+  repGo: ["فتح طلباتي والرد", "Open my requests and reply", "আমার আবেদন খুলে উত্তর দিন"],
+  repWait: ["📩 الإدارة تنتظر ردك على الطلب رقم {0}.", "📩 Management is waiting for your reply on request {0}.", "📩 ম্যানেজমেন্ট আবেদন {0}-এ আপনার উত্তরের অপেক্ষায়।"],
+  e_rempty: ["اكتب ردك أو أرفق ملفًا.", "Write your reply or attach a file.", "উত্তর লিখুন বা একটি ফাইল যুক্ত করুন।"],
+  e_rclosed: ["الرد على هذا الطلب غير متاح الآن.", "Replying to this request is not available now.", "এই আবেদনে এখন উত্তর দেওয়া যাবে না।"],
+  e_rlimit: ["وصلت إلى الحد الأقصى للردود اليوم (5 ردود). حاول غدًا.", "You reached today's reply limit (5). Try tomorrow.", "আজকের উত্তরের সীমা (৫টি) পূর্ণ হয়েছে। আগামীকাল চেষ্টা করুন।"],
   noReqs: ["لم تقدم أي طلبات حتى الآن.", "You have not sent any requests yet.", "আপনি এখনও কোনো আবেদন করেননি।"],
   listSoon: ["خدمة متابعة الطلبات ستتوفر قريبًا.", "Request tracking will be available soon.", "আবেদন দেখার সুবিধা শীঘ্রই চালু হবে।"],
   listFail: ["تعذر عرض الطلبات الآن — حاول مرة أخرى بعد قليل.", "We could not load your requests right now — please try again later.", "এখন আপনার আবেদনগুলো লোড করা যায়নি — একটু পরে আবার চেষ্টা করুন।"],
@@ -539,7 +560,7 @@ const ERR = (k, j) => k === "closed" ? T(HK("advHours")) + T("eTryHours") : k ==
 const fmtDay = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1] : (s || ""); };
 
 /* ===== المرفقات: الصور بتتصغر قبل الرفع، وكل ملف لازم يكون أقل من 2 ميجا ===== */
-const ATT_MAX = 3, ATT_BYTES = 2 * 1024 * 1024, ATT = { a: [], c: [] };
+const ATT_MAX = 3, ATT_BYTES = 2 * 1024 * 1024, ATT = { a: [], c: [], r: [] };
 const b64Size = d => Math.floor(d.length * 3 / 4) - (d.endsWith("==") ? 2 : d.endsWith("=") ? 1 : 0);
 const readB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(f); });
 async function shrink(f) {
@@ -551,7 +572,7 @@ async function shrink(f) {
     return null; } finally { URL.revokeObjectURL(url); }
 }
 async function addFiles(k, files) {
-  const errId = k === "a" ? "aErr" : "cErr"; err(errId, "");
+  const errId = k === "a" ? "aErr" : k === "r" ? "rErr" : "cErr"; err(errId, "");
   for (const f of files) {
     if (ATT[k].length >= ATT_MAX) { err(errId, T("e_attn")); break; }
     const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
@@ -570,7 +591,7 @@ document.addEventListener("click", e => {
   const p = e.target.closest("[data-pick]"); if (p) { $(p.dataset.pick + "File").click(); return; }
   const r = e.target.closest("[data-rm]"); if (r) { const k = r.dataset.rm[0], i = +r.dataset.rm.slice(1); ATT[k].splice(i, 1); drawFiles(k); }
 });
-["a", "c"].forEach(k => $(k + "File").addEventListener("change", e => { addFiles(k, [...e.target.files]); e.target.value = ""; }));
+["a", "c", "r"].forEach(k => $(k + "File").addEventListener("change", e => { addFiles(k, [...e.target.files]); e.target.value = ""; }));
 const withFiles = (k, o) => ATT[k].length ? Object.assign(o, { files: ATT[k].map(f => ({ n: f.n, t: f.t, d: f.d })) }) : o;
 
 async function send(p, btn, errId) {
@@ -644,7 +665,7 @@ function updPaint() {
 }
 async function loadProf() {
   if (!API || !IQ) return;
-  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; const sa = /^05\d{8}$/.test(uPhClean(PROF.ph || "")); if (PROF.ph && sa && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; if (!$("uPh2").dataset.typed) $("uPh2").value = PROF.ph2 || (PROF.ph && !sa ? PROF.ph : ""); updPaint(); } catch (e) {}
+  try { const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return; PROF = j.prof || {}; const wt = (j.list || []).filter(r => r.allow && !(r.dr && r.dr.length && (!r.rAt || r.dr[r.dr.length - 1].at >= r.rAt))); $("repBox").classList.toggle("hidden", !wt.length); $("repMsg").textContent = wt.length ? T("repWait", wt.map(r => r.no).join("، ")) : ""; const lu = (j.list || []).find(r => r.type === "تحديث بيانات"); FIX = lu && lu.status === "مطلوب تعديل" ? (lu.reply || "") : ""; const sa = /^05\d{8}$/.test(uPhClean(PROF.ph || "")); if (PROF.ph && sa && !$("uPh").dataset.typed) $("uPh").value = PROF.ph; if (!$("uPh2").dataset.typed) $("uPh2").value = PROF.ph2 || (PROF.ph && !sa ? PROF.ph : ""); updPaint(); } catch (e) {}
 }
 function updReset() { for (const k in UPDF) { UPDF[k] = null; drawDoc(k); } ["uIban", "uNote"].forEach(id => $(id).value = ""); $("uIbBank").textContent = ""; $("uOk").checked = false; delete $("uPh").dataset.typed; delete $("uPh2").dataset.typed; }
 function drawDoc(k) { const f = UPDF[k], box = $(UID[k] + "P"); box.innerHTML = f ? `${f.t === "application/pdf" ? "📄" : `<img alt="" src="data:${f.t};base64,${f.d}">`}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-urm="${k}" aria-label="×">×</button>` : ""; }
@@ -720,15 +741,32 @@ async function openMyFile(btn) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-mf]"); if (b) openMyFile(b); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(); });
+/* رد المندوب على طلبه: بيظهر بس لو الإدارة سمحت بالرد على الطلب ده */
+const drHtml = r => (r.dr || []).map(d => `<div class="drep"><b>${T("repMine")}:</b> ${esc(d.t)} <small dir="ltr">${esc(d.at)}</small></div>`).join("")
+  + (r.datt && r.datt.length ? `<div class="ratt">📎 ${r.datt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "")
+  + (r.allow ? `<div class="rslot"></div><button type="button" class="rbtn" data-rep="${esc(r.no)}">${T("repBtn")}</button>` : "");
+let RNO = "";
+function parkRForm() { const f = $("rForm"); f.classList.add("hidden"); $("vList").appendChild(f); RNO = ""; }
+document.addEventListener("click", e => { const b = e.target.closest("[data-rep]"); if (!b) return;
+  const f = $("rForm"); if (RNO === b.dataset.rep && !f.classList.contains("hidden")) { parkRForm(); return; }
+  RNO = b.dataset.rep; b.parentElement.querySelector(".rslot").appendChild(f); f.classList.remove("hidden"); err("rErr", ""); $("rTxt").focus(); });
+$("rSend").onclick = async () => {
+  err("rErr", ""); const text = $("rTxt").value.trim(); if (text.length < 2 && !ATT.r.length) return err("rErr", T("e_rempty"));
+  const b = $("rSend"), label = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span> ' + T("sending");
+  try { const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: "reply", iq: IQ, tok: TOK, no: RNO, text }, ATT.r.length ? { files: ATT.r.map(f => ({ n: f.n, t: f.t, d: f.d })) } : {})) })).json();
+    if (!j.ok) { err("rErr", ERR(j.err, j)); return; }
+    $("rTxt").value = ""; ATT.r = []; drawFiles("r"); toast(T("repSent")); loadList(); loadProf();
+  } catch (x) { err("rErr", T("e_net")); } finally { b.disabled = false; b.textContent = label; }
+};
 async function loadList() {
   const box = $("lBox");
   if (!API) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listSoon")}</div>`; return; }
-  box.innerHTML = `<div class="card hint" style="text-align:center">${T("loading")}</div>`;
+  parkRForm(); box.innerHTML = `<div class="card hint" style="text-align:center">${T("loading")}</div>`;
   try {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
     box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}</div>`).join("")
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}${drHtml(r)}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }

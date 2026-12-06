@@ -9,7 +9,9 @@ const SS_ID = '';   // رقم الشيت (من رابطه بين /d/ و /edit) �
 const SHEET = 'الطلبات';
 const ss_ = () => SS_ID ? SpreadsheetApp.openById(SS_ID) : SpreadsheetApp.getActive();
 const HEAD = ['رقم الطلب', 'التاريخ', 'النوع', 'رقم الإقامة', 'الاسم', 'المنصة / الحساب', 'المشرف', 'المدينة', 'الجوال',
-  'المبلغ', 'السبب / نوع الشكوى', 'التفاصيل', 'الحالة', 'رد الإدارة', 'تاريخ الرد', 'رمز التحقق', 'رد بواسطة', 'الترجمة للعربي', 'سجل الردود', 'المرفقات', 'مرفقات الرد'];
+  'المبلغ', 'السبب / نوع الشكوى', 'التفاصيل', 'الحالة', 'رد الإدارة', 'تاريخ الرد', 'رمز التحقق', 'رد بواسطة', 'الترجمة للعربي', 'سجل الردود', 'المرفقات', 'مرفقات الرد', 'السماح برد المندوب', 'ردود المندوب', 'مرفقات المندوب'];
+// الشيت لازم يكون فيه أعمدة كفاية لكل العناوين
+const reqSh_ = () => { const sh = ss_().getSheetByName(SHEET), m = sh.getMaxColumns(); if (m < HEAD.length) sh.insertColumnsAfter(m, HEAD.length - m); return sh; };
 // ترجمة تلقائية للعربي لأي نص مكتوب بلغة تانية (إنجليزي / بنغالي / أوردو ...)
 function tr_(s) {
   s = String(s || '').replace(/\n?الآيبان:[^\n]*/, '').trim(); if (!s) return '';
@@ -90,6 +92,7 @@ function doPost(e) {
   let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, err: 'bad' }); }
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
   if (b.action === 'my_file') return json_(myFile_(clean_(b.iq, 10), clean_(b.tok, 40), String(b.id || '')));
+  if (b.action === 'reply') return json_(driverReply_(b));
   if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles') {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr') return json_({ ok: false, err: 'role' });
@@ -167,11 +170,12 @@ function doPost(e) {
 function status_(iq, tok) {
   if (notSp_(iq)) return { ok: false, err: 'notsp' };
   if (!/^[12]\d{9}$/.test(iq) || !/^[0-9a-f]{32}$/.test(tok || '')) return { ok: false, err: 'iq' };
-  const sh = ss_().getSheetByName(SHEET);
+  const sh = reqSh_();
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20])
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
+    allow: String(r[21]) === 'نعم', rAt: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', dr: drLines_(r[22]), datt: attOf_(r[23])
   })).reverse().slice(0, 20);
   return { ok: true, list, prof: prof_(iq, tok) };
 }
@@ -189,8 +193,10 @@ function adminOk_(pass) {
   if (SUP_PASS.length >= 8 && String(pass) === SUP_PASS) return 'sup';
   c.put(k, String(fails + 1), 600); return false;
 }
+// ردود المندوب: كل سطر «yyyy-MM-dd HH:mm — النص» (والترجمة بعد 🌐 للإدارة بس)
+const drLines_ = v => String(v || '').split('\n').filter(Boolean).map(l => { const m = l.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) — ([\s\S]*)$/); return m ? { at: m[1], t: m[2].split(' 🌐 ')[0] } : { at: '', t: l }; });
 function adminList_(role) {
-  const sh = ss_().getSheetByName(SHEET);
+  const sh = reqSh_();
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const f = d => d ? Utilities.formatDate(new Date(d), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '';
@@ -198,14 +204,15 @@ function adminList_(role) {
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
   return { ok: true, list: rows.filter(r => r[0] && ((role !== 'legal' && role !== 'hr') || r[2] === 'شكوى') && (role !== 'sup' || r[2] === 'سلفة')).map(r => ({ no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
-    amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]) })).reverse() };
+    amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]),
+    allow: String(r[21]) === 'نعم', dr: String(r[22] || ''), datt: attOf_(r[23]), dNew: (() => { const L = drLines_(r[22]); if (!L.length) return false; const last = L[L.length - 1].at; return !r[14] || last >= f(r[14]); })() })).reverse() };
 }
 const attOf_ = v => String(v || '').split('\n').map(l => { const i = l.lastIndexOf(' | '); return i < 0 ? null : { n: l.slice(0, i), id: l.slice(i + 3).trim() }; }).filter(Boolean);
 // فتح مرفق: بيتأكد إن الملف تبع طلب اللي فاتح ليه صلاحية يشوفه (الشؤون القانونية = الشكاوى، المشرفين = السلف)
 function adminFile_(id, role) {
   if (!/^[\w-]{10,}$/.test(id)) return { ok: false, err: 'no' };
   const sh = ss_().getSheetByName(SHEET); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 21).getValues(), all = x => attOf_(x[19]).concat(attOf_(x[20]));
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 24).getValues(), all = x => attOf_(x[19]).concat(attOf_(x[20]), attOf_(x[23]));
   const r = rows.find(x => all(x).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
   if (((role === 'legal' || role === 'hr') && r[2] !== 'شكوى') || (role === 'sup' && r[2] !== 'سلفة')) return { ok: false, err: 'role' };
   const bl = DriveApp.getFileById(id).getBlob();
@@ -215,10 +222,35 @@ function adminFile_(id, role) {
 function myFile_(iq, tok, id) {
   if (notSp_(iq) || !/^[12]\d{9}$/.test(iq) || !/^[0-9a-f]{32}$/.test(tok || '') || !/^[\w-]{10,}$/.test(id)) return { ok: false, err: 'no' };
   const sh = ss_().getSheetByName(SHEET); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 21).getValues();
-  const r = rows.find(x => String(x[3]) === iq && String(x[15]) === tok && attOf_(x[19]).concat(attOf_(x[20])).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 24).getValues(), all = x => attOf_(x[19]).concat(attOf_(x[20]), attOf_(x[23]));
+  const r = rows.find(x => String(x[3]) === iq && String(x[15]) === tok && all(x).some(a => a.id === id)); if (!r) return { ok: false, err: 'no' };
   const bl = DriveApp.getFileById(id).getBlob();
-  return { ok: true, t: bl.getContentType(), n: attOf_(r[19]).concat(attOf_(r[20])).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
+  return { ok: true, t: bl.getContentType(), n: all(r).find(a => a.id === id).n, d: Utilities.base64Encode(bl.getBytes()) };
+}
+// رد المندوب على طلب (بس لو الإدارة فعّلت «السماح للمندوب بالرد» على الطلب ده) — نص لحد 1000 حرف و3 مرفقات، و5 ردود بحد أقصى في اليوم
+function driverReply_(b) {
+  const iq = clean_(b.iq, 10), tok = clean_(b.tok, 40), no = clean_(b.no, 20);
+  if (notSp_(iq) || !/^[12]\d{9}$/.test(iq) || !/^[0-9a-f]{32}$/.test(tok)) return { ok: false, err: 'iq' };
+  const txt = clean_(b.text, 1000), att = attCheck_(b.files); if (!att.ok) return att;
+  if (txt.length < 2 && !att.list.length) return { ok: false, err: 'rempty' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = reqSh_(); if (sh.getLastRow() < 2) return { ok: false, err: 'no' };
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
+    const i = rows.findIndex(r => String(r[0]) === no && String(r[3]) === iq && String(r[15]) === tok); if (i < 0) return { ok: false, err: 'no' };
+    const r = rows[i]; if (String(r[21]) !== 'نعم') return { ok: false, err: 'rclosed' };
+    const now = new Date(), stamp = Utilities.formatDate(now, 'Asia/Riyadh', 'yyyy-MM-dd HH:mm'), prev = String(r[22] || '');
+    if (prev.split('\n').filter(l => l.startsWith(stamp.slice(0, 10))).length >= 5) return { ok: false, err: 'rlimit' };
+    let attNote = '';
+    if (att.list.length) { const dir = attDir_(), old = String(r[23] || ''), n0 = old ? old.split('\n').length : 0;
+      const saved = att.list.map((f, k) => { const fl = dir.createFile(Utilities.newBlob(f.bytes, f.t, no + '-D' + (n0 + k + 1) + '-' + f.n.replace(/\.[^.]*$/, '') + '.' + ATT_TYPES[f.t])); return f.n + ' | ' + fl.getId(); });
+      sh.getRange(i + 2, 24).setValue((old ? old + '\n' : '') + saved.join('\n')); attNote = ' (+ ' + saved.length + ' مرفق)'; }
+    const one = txt.replace(/\s*\n\s*/g, ' '), t = one ? tr_(one) : '';
+    sh.getRange(i + 2, 23).setValue((prev ? prev + '\n' : '') + stamp + ' — ' + (one || '(مرفقات فقط)') + attNote + (t && t !== '-' && t !== one ? ' 🌐 ' + t : ''));
+    const log = String(r[18] || ''); sh.getRange(i + 2, 19).setValue((log ? log + '\n' : '') + stamp + ' — المندوب: ' + (one || '(مرفقات فقط)') + attNote);
+    if (NOTIFY) { try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `رد من المندوب — ${r[4]} (${no})`, `الطلب: ${no} (${r[2]})\nالاسم: ${r[4]}\nالإقامة: ${iq}\n\nالرد: ${one || '(مرفقات فقط)'}${attNote}${t && t !== '-' && t !== one ? '\nالترجمة: ' + t : ''}\n\nافتح الشيت: ${ss_().getUrl()}`); } catch (x) {} }
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 function adminUpdate_(b, role, who) {
   if (STATUSES.indexOf(b.status) < 0) return { ok: false, err: 'status' };
@@ -237,12 +269,15 @@ function adminUpdate_(b, role, who) {
       if (!sh.getRange(1, 21).getValue()) sh.getRange(1, 21).setValue('مرفقات الرد');
       sh.getRange(i + 2, 21).setValue((old ? old + '\n' : '') + saved.join('\n')); attLine = ' (+ ' + saved.length + ' مرفق)'; }
     sh.getRange(i + 2, 13, 1, 3).setValues([[b.status, clean_(b.reply, 800), new Date()]]);
+    let allowLine = '';
+    if (typeof b.allowReply === 'boolean') { const m = sh.getMaxColumns(); if (m < HEAD.length) sh.insertColumnsAfter(m, HEAD.length - m); if (!sh.getRange(1, 22).getValue()) sh.getRange(1, 22, 1, 3).setValues([['السماح برد المندوب', 'ردود المندوب', 'مرفقات المندوب']]);
+      const was = String(sh.getRange(i + 2, 22).getValue()) === 'نعم'; if (was !== b.allowReply) { sh.getRange(i + 2, 22).setValue(b.allowReply ? 'نعم' : ''); allowLine = b.allowReply ? ' [تم السماح للمندوب بالرد]' : ' [تم إيقاف رد المندوب]'; } }
     if (!sh.getRange(1, 17).getValue()) sh.getRange(1, 17).setValue('رد بواسطة');
     const by = role === 'legal' ? 'الشؤون القانونية' + (who ? ' — ' + who : '') : role === 'hr' ? 'الموارد البشرية' + (who ? ' — ' + who : '') : 'الإدارة';
     sh.getRange(i + 2, 17).setValue(by);
     // سجل كل الردود (مين رد وقال إيه وإمتى) — للإدارة بس، والمندوب مش بيشوفه
     if (!sh.getRange(1, 19).getValue()) sh.getRange(1, 19).setValue('سجل الردود');
-    const old = String(sh.getRange(i + 2, 19).getValue() || ''), line = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') + ' — ' + by + ' — ' + b.status + (b.reply ? ': ' + clean_(b.reply, 800) : '') + attLine;
+    const old = String(sh.getRange(i + 2, 19).getValue() || ''), line = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') + ' — ' + by + ' — ' + b.status + (b.reply ? ': ' + clean_(b.reply, 800) : '') + attLine + allowLine;
     sh.getRange(i + 2, 19).setValue((old ? old + '\n' : '') + line);
     return { ok: true };
   } finally { lock.releaseLock(); }
