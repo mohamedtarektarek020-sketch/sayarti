@@ -185,7 +185,7 @@ bdi{unicode-bidi:isolate}
     <div class="card"><h2 data-t="cmpH">📝 تقديم شكوى</h2>
       <div class="note" data-t="cmpDays">🗓️ يتم الرد على الشكاوى من يوم الأحد إلى يوم الخميس من كل أسبوع.</div>
       <label for="cCat" data-t="cCat">نوع الشكوى</label>
-      <select id="cCat"><option value="" data-t="chooseType">اختر النوع</option><option value="الراتب" data-t="الراتب">الراتب</option><option value="خصم أو مديونية" data-t="خصم أو مديونية">خصم أو مديونية</option><option value="البنزين / الشريحة" data-t="البنزين / الشريحة">البنزين / الشريحة</option><option value="السيارة" data-t="السيارة">السيارة</option><option value="المشرف" data-t="المشرف">المشرف</option><option value="التطبيق / الحساب" data-t="التطبيق / الحساب">التطبيق / الحساب</option><option value="أخرى" data-t="أخرى">أخرى</option></select>
+      <select id="cCat"><option value="" data-t="chooseType">اختر النوع</option><option value="الراتب" data-t="الراتب">الراتب</option><option value="خصم أو مديونية" data-t="خصم أو مديونية">خصم أو مديونية</option><option value="البنزين / الشريحة" data-t="البنزين / الشريحة">البنزين / الشريحة</option><option value="السيارة" data-t="السيارة">السيارة</option><option value="المشرف" data-t="المشرف">المشرف</option><option value="التطبيق / الحساب" data-t="التطبيق / الحساب">التطبيق / الحساب</option><option value="شكوى من قسم الحركة" data-t="شكوى من قسم الحركة">شكوى من قسم الحركة</option><option value="أخرى" data-t="أخرى">أخرى</option></select>
       <label for="cDet" data-t="cDet">اكتب تفاصيل الشكوى</label><textarea id="cDet" maxlength="1500" placeholder="ما المشكلة؟ ومتى حدثت؟" data-tp="cDetPh"></textarea>
       <label data-t="attL">إرفاق مستندات (اختياري)</label><input type="file" id="cFile" accept="image/*,application/pdf" multiple class="hidden"><button type="button" class="attBtn" data-pick="c"><span data-t="attBtn">📎 إضافة صورة أو ملف PDF</span></button><div class="attList" id="cFiles"></div><div class="hint" data-t="attHint">حتى 3 ملفات — يجب أن يكون حجم كل ملف أقل من 2 ميجا</div>
       <label for="cPh" data-t="phone">رقم الجوال</label><input id="cPh" type="tel" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx">
@@ -299,6 +299,7 @@ const L = {
   advSend: ["إرسال طلب السلفة", "Send advance request", "অগ্রিমের আবেদন পাঠান"],
   cmpH: ["📝 تقديم شكوى", "📝 Submit a complaint", "📝 অভিযোগ জমা দিন"],
   cCat: ["نوع الشكوى", "Complaint type", "অভিযোগের ধরন"], chooseType: ["اختر النوع", "Choose a type", "ধরন বেছে নিন"],
+  "شكوى من قسم الحركة": ["شكوى من قسم الحركة", "Complaint about the Movement department", "মুভমেন্ট বিভাগের বিরুদ্ধে অভিযোগ"],
   "الراتب": ["الراتب", "Salary", "বেতন"], "خصم أو مديونية": ["خصم أو مديونية", "Deduction or debt", "কর্তন বা ঋণ"],
   "البنزين / الشريحة": ["البنزين / الشريحة", "Fuel / fuel card", "পেট্রোল / ফুয়েল কার্ড"], "السيارة": ["السيارة", "Car", "গাড়ি"],
   "المشرف": ["المشرف", "Supervisor", "সুপারভাইজার"], "التطبيق / الحساب": ["التطبيق / الحساب", "App / account", "অ্যাপ / অ্যাকাউন্ট"],

@@ -26,9 +26,15 @@ const LEGAL_PASS = '';   // كلمة سر الشؤون القانونية: بي�
 const LEGAL_USERS = {};  // كلمة سر لكل موظف في الشؤون القانونية علشان يبان مين رد: { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — المندوب بيشوف «الشؤون القانونية» بس
 // أقسام الشكاوى: كل نوع شكوى بيروح للقسم المختص بيه، وكل موظف بيشوف شكاوى قسمه بس ويرد عليها.
 // «قسم الشكاوى» (comp) بيستقبل كل الشكاوى ويقدر يحوّل أي شكوى لقسم تاني، والإدارة كمان. المندوب بيشوف كل الردود باسم «قسم الشكاوى».
-const DEPTS = { comp: 'قسم الشكاوى', fin: 'قسم المالية', move: 'قسم الحركة', legal: 'الشؤون القانونية', app: 'قسم التطبيقات والحسابات' };
-const DEPT_OF = { 'الراتب': 'fin', 'خصم أو مديونية': 'fin', 'البنزين / الشريحة': 'move', 'السيارة': 'move', 'المشرف': 'legal', 'التطبيق / الحساب': 'app' };   // أي نوع تاني (زي «أخرى») بيروح لقسم الشكاوى
-const STAFF = {};      // موظفين الأقسام: { 'كلمة السر': ['الاسم', 'القسم'] } — القسم واحد من: comp / fin / move / legal / app (كلمة السر 8 حروف أو أكتر)
+const DEPTS = { comp: 'قسم الشكاوى', fin: 'قسم المالية', move: 'قسم الحركة', legal: 'الشؤون القانونية', app: 'قسم التطبيقات والحسابات', mgr: 'مكتب المدير' };
+const DEPT_OF = { 'الراتب': 'fin', 'خصم أو مديونية': 'fin', 'البنزين / الشريحة': 'move', 'السيارة': 'move', 'المشرف': 'legal', 'التطبيق / الحساب': 'app', 'شكوى من قسم الحركة': 'mgr' };   // أي نوع تاني (زي «أخرى») بيروح لقسم الشكاوى
+const STAFF = {};      // موظفين الأقسام: { 'كلمة السر': ['الاسم', 'القسم', 'الإيميل'] } — القسم واحد من: comp / fin / move / legal / app / mgr (كلمة السر 8 حروف أو أكتر)
+                       // الإيميل اختياري: لو موجود بيوصله تنبيه بكل شكوى جديدة لقسمه أو محالة لقسمه (وقسم الشكاوى بيوصله تنبيه بكل الشكاوى)
+function deptMail_(dep, subj, body) {
+  const to = [...new Set(Object.values(STAFF).filter(s => s && s[2] && /@/.test(s[2]) && (s[1] === dep || s[1] === 'comp')).map(s => String(s[2]).trim()))];
+  if (!to.length) return; let url = ''; try { url = ScriptApp.getService().getUrl() + '?page=admin'; } catch (x) {}
+  try { MailApp.sendEmail(to.join(','), subj, body + (url ? '\n\nافتح صفحة الإدارة: ' + url : '')); } catch (x) {}
+}
 const deptOf_ = r => DEPTS[String(r[24] || '')] ? String(r[24]) : DEPT_OF[String(r[10])] || 'comp';
 // مين يشوف الطلب: الإدارة الكل، المشرفين السلف، الموارد البشرية كل الشكاوى، والأقسام شكاوى قسمهم (وقسم الشكاوى كل الشكاوى)
 const canSee_ = (role, dep, r) => role === 'admin' || role === 'view' ? true : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);
@@ -165,6 +171,7 @@ function doPost(e) {
     }
     if (iban) saveIban_(iq, row[4], iban, clean_(type === 'سلفة' || UPD ? b.bank : b.reason, 60), clean_(b.holder, 80), row[8].slice(1), no);
     if (UPD) saveProfile_(iq, row[4], tok, upd, savedIds, iban, clean_(b.bank, 60), row[8].slice(1), no);
+    if (type === 'شكوى') { const dp = DEPT_OF[String(row[10])] || 'comp'; deptMail_(dp, `شكوى جديدة لـ${DEPTS[dp]} — ${row[4]} (${no})`, `وصلت شكوى جديدة من اختصاص ${DEPTS[dp]}.\n\nرقم الطلب: ${no}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nنوع الشكوى: ${row[10]}\nالتفاصيل: ${details}` + (row[17] && row[17] !== '-' ? `\nالترجمة: ${row[17]}` : '') + attNote); }
     if (NOTIFY) {
       try {
         MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `طلب ${type} جديد — ${row[4]} (${no})`,
@@ -274,7 +281,8 @@ function adminUpdate_(b, role, who, dep) {
     const R0 = sh.getRange(i + 2, 1, 1, HEAD.length).getValues()[0]; if (!canSee_(role, dep, R0)) return { ok: false, err: 'role' };
     // إحالة الشكوى لقسم تاني: الإدارة وقسم الشكاوى بس
     let refLine = '';
-    if (b.dept && R0[2] === 'شكوى' && DEPTS[b.dept] && (role === 'admin' || dep === 'comp') && b.dept !== deptOf_(R0)) { if (!sh.getRange(1, 25).getValue()) sh.getRange(1, 25).setValue('القسم المختص'); sh.getRange(i + 2, 25).setValue(b.dept); refLine = ' [أُحيلت من ' + DEPTS[deptOf_(R0)] + ' إلى ' + DEPTS[b.dept] + ']'; }
+    if (b.dept && R0[2] === 'شكوى' && DEPTS[b.dept] && (role === 'admin' || dep === 'comp') && b.dept !== deptOf_(R0)) { if (!sh.getRange(1, 25).getValue()) sh.getRange(1, 25).setValue('القسم المختص'); sh.getRange(i + 2, 25).setValue(b.dept); refLine = ' [أُحيلت من ' + DEPTS[deptOf_(R0)] + ' إلى ' + DEPTS[b.dept] + ']';
+      deptMail_(b.dept, `شكوى محالة إلى ${DEPTS[b.dept]} — ${R0[4]} (${R0[0]})`, `تمت إحالة شكوى إلى ${DEPTS[b.dept]}.\n\nرقم الطلب: ${R0[0]}\nالاسم: ${R0[4]}\nالإقامة: ${R0[3]}\nنوع الشكوى: ${R0[10]}\nالتفاصيل: ${R0[11]}` + (b.reply ? `\nملاحظة الإحالة: ${clean_(b.reply, 800)}` : '')); }
     if (att.list.length && String(sh.getRange(i + 2, 3).getValue()) !== 'شكوى') return { ok: false, err: 'attcmp' };
     // مرفقات الرد (صورة / PDF) بتتحفظ في فولدر المرفقات وبتظهر للمندوب تحت الرد
     let attLine = '';
