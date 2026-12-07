@@ -151,7 +151,7 @@ bdi{unicode-bidi:isolate}
     <div class="choices">
       <button class="choice" type="button" data-go="adv"><span class="ic m">💰</span><span><div class="t1" data-t="advT1">طلب سلفة</div><div class="t2">اطلب مبلغًا مقدمًا يُخصم من راتبك</div></span></button>
       <button class="choice" type="button" data-go="cmp"><span class="ic c">📝</span><span><div class="t1" data-t="cmpT1">تقديم شكوى</div><div class="t2" data-t="cmpT2">الراتب، الخصومات، البنزين، السيارة، المشرف، أو أي مشكلة أخرى</div></span></button>
-      <button class="choice" type="button" data-go="mov"><span class="ic f">⛽<span>🚗</span></span><span><div class="t1" data-t="movT1">الشرائح والسيارات</div><div class="t2" data-t="movT2">فتح شريحة بنزين، بدل فاقد للشريحة، إيجار سيارة أو تسليمها</div></span></button>
+      <button class="choice" type="button" data-go="mov"><span class="ic f">⛽<span>🚗</span></span><span><div class="t1" data-t="movT1">الشرائح والسيارات</div><div class="t2" data-t="movT2">فتح شريحة بنزين، بدل فاقد، زيادة الليمت، إيجار سيارة أو تسليمها</div></span></button>
       <button class="choice" type="button" data-go="upd"><span class="ic u">🪪</span><span><div class="t1" data-t="updT1">تحديث بياناتي</div><div class="t2" id="updT2" data-t="updT2">صورة الإقامة والرخصة والجواز، صورة شخصية، الآيبان ورقم الجوال</div></span></button>
       <button class="choice" type="button" data-go="list"><span class="ic l">📋</span><span><div class="t1" data-t="listT1">طلباتي</div><div class="t2" data-t="listT2">تابع حالة الطلبات التي قدمتها</div></span></button>
     </div>
@@ -200,7 +200,7 @@ bdi{unicode-bidi:isolate}
     <button class="back" type="button" data-go="home" data-t="back">→ رجوع</button>
     <div class="card"><h2 data-t="movH">⛽ الشرائح والسيارات</h2>
       <label for="mKind" data-t="mKind">نوع الطلب</label>
-      <select id="mKind"><option value="" data-t="chooseType">اختر النوع</option><option value="فتح شريحة بنزين جديدة" data-t="فتح شريحة بنزين جديدة">فتح شريحة بنزين جديدة</option><option value="بدل فاقد للشريحة" data-t="بدل فاقد للشريحة">بدل فاقد للشريحة</option><option value="إيجار سيارة" data-t="إيجار سيارة">إيجار سيارة</option><option value="تسليم سيارة" data-t="تسليم سيارة">تسليم سيارة</option></select>
+      <select id="mKind"><option value="" data-t="chooseType">اختر النوع</option><option value="فتح شريحة بنزين جديدة" data-t="فتح شريحة بنزين جديدة">فتح شريحة بنزين جديدة</option><option value="بدل فاقد للشريحة" data-t="بدل فاقد للشريحة">بدل فاقد للشريحة</option><option value="إيجار سيارة" data-t="إيجار سيارة">إيجار سيارة</option><option value="تسليم سيارة" data-t="تسليم سيارة">تسليم سيارة</option><option value="زيادة ليمت الشريحة" data-t="زيادة ليمت الشريحة">زيادة ليمت الشريحة</option></select>
       <div id="mNew" class="hidden">
         <div class="doc"><label data-t="mIqL">🪪 صورة الإقامة</label><input type="file" id="mIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Iq"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mIqP"></div><label for="mIqNo" data-t="mIqNo">رقم الإقامة</label><input id="mIqNo" inputmode="numeric" maxlength="10" placeholder="2xxxxxxxxx"></div>
         <div class="doc"><label data-t="mPlL">🚗 صورة لوحة السيارة</label><input type="file" id="mPlF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Pl"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mPlP"></div><label for="mPlate" data-t="mPlate">رقم اللوحة</label><input id="mPlate" maxlength="20" placeholder="مثال: أ ب ج 1234" data-tp="mPlatePh"></div>
@@ -224,6 +224,13 @@ bdi{unicode-bidi:isolate}
         <select id="mBWhy"><option value="" data-t="chooseType">اختر النوع</option><option value="لم أعد بحاجة للسيارة" data-t="لم أعد بحاجة للسيارة">لم أعد بحاجة للسيارة</option><option value="إجازة / سفر" data-t="إجازة / سفر">إجازة / سفر</option><option value="عطل في السيارة" data-t="عطل في السيارة">عطل في السيارة</option><option value="ترك العمل" data-t="ترك العمل">ترك العمل</option><option value="أخرى" data-t="أخرى">أخرى</option></select>
         <label for="mBCity" data-t="mCity">المدينة</label><input id="mBCity" maxlength="40">
         <label for="mBDate" data-t="mBDate">موعد التسليم المناسب</label><input id="mBDate" type="date">
+      </div>
+      <div id="mLim" class="hidden">
+        <label for="mPlate4" data-t="mPlate">رقم اللوحة</label><input id="mPlate4" maxlength="20" placeholder="مثال: أ ب ج 1234" data-tp="mPlatePh">
+        <label for="mLimNow" data-t="mLimNow">الليمت الحالي (اختياري)</label><input id="mLimNow" inputmode="numeric" maxlength="5" placeholder="مثال: 50">
+        <label for="mLimNew" data-t="mLimNew">الليمت المطلوب</label><input id="mLimNew" inputmode="numeric" maxlength="5" placeholder="مثال: 100">
+        <label for="mLimWhy" data-t="mLimWhy">سبب طلب الزيادة</label>
+        <select id="mLimWhy"><option value="" data-t="chooseType">اختر النوع</option><option value="الليمت لا يكفي لعدد الطلبات" data-t="الليمت لا يكفي لعدد الطلبات">الليمت لا يكفي لعدد الطلبات</option><option value="مسافات التوصيل طويلة" data-t="مسافات التوصيل طويلة">مسافات التوصيل طويلة</option><option value="العمل على أكثر من تطبيق" data-t="العمل على أكثر من تطبيق">العمل على أكثر من تطبيق</option><option value="أخرى" data-t="أخرى">أخرى</option></select>
       </div>
       <label for="mNote" data-t="mNote">📝 ملاحظة (اختياري)</label><textarea id="mNote" maxlength="800" placeholder="أي تفاصيل إضافية" data-tp="mNotePh"></textarea>
       <label for="mPh" data-t="phone">رقم الجوال</label><input id="mPh" type="tel" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx">
@@ -311,13 +318,21 @@ const L = {
   advT2: ["اطلب مبلغًا مقدمًا يُخصم من راتبك", "Get money in advance, deducted from your salary", "অগ্রিম টাকা নিন, যা আপনার বেতন থেকে কাটা হবে"],
   cmpT1: ["تقديم شكوى", "Submit a complaint", "অভিযোগ জমা দিন"],
   movT1: ["الشرائح والسيارات", "Fuel cards & cars", "ফুয়েল কার্ড ও গাড়ি"],
-  movT2: ["فتح شريحة بنزين، بدل فاقد للشريحة، إيجار سيارة أو تسليمها", "New fuel card, card replacement, car rental or return", "নতুন ফুয়েল কার্ড, কার্ড প্রতিস্থাপন, গাড়ি ভাড়া বা ফেরত"],
+  movT2: ["فتح شريحة بنزين، بدل فاقد، زيادة الليمت، إيجار سيارة أو تسليمها", "New fuel card, replacement, limit increase, car rental or return", "নতুন ফুয়েল কার্ড, প্রতিস্থাপন, লিমিট বাড়ানো, গাড়ি ভাড়া বা ফেরত"],
   movH: ["⛽ الشرائح والسيارات", "⛽ Fuel cards & cars", "⛽ ফুয়েল কার্ড ও গাড়ি"],
   mKind: ["نوع الطلب", "Request type", "আবেদনের ধরন"],
   "فتح شريحة بنزين جديدة": ["فتح شريحة بنزين جديدة", "New fuel card", "নতুন ফুয়েল কার্ড"],
   "بدل فاقد للشريحة": ["بدل فاقد للشريحة", "Fuel card replacement", "ফুয়েল কার্ড প্রতিস্থাপন"],
   "إيجار سيارة": ["إيجار سيارة", "Car rental", "গাড়ি ভাড়া"],
   "تسليم سيارة": ["تسليم سيارة", "Return a car", "গাড়ি ফেরত"],
+  "زيادة ليمت الشريحة": ["زيادة ليمت الشريحة", "Increase fuel card limit", "ফুয়েল কার্ডের লিমিট বাড়ানো"],
+  mLimNow: ["الليمت الحالي (اختياري)", "Current limit (optional)", "বর্তমান লিমিট (ঐচ্ছিক)"],
+  mLimNew: ["الليمت المطلوب", "Requested limit", "চাওয়া লিমিট"],
+  mLimWhy: ["سبب طلب الزيادة", "Reason for the increase", "বাড়ানোর কারণ"],
+  "الليمت لا يكفي لعدد الطلبات": ["الليمت لا يكفي لعدد الطلبات", "The limit isn't enough for my orders", "লিমিট অর্ডারের জন্য যথেষ্ট নয়"],
+  "مسافات التوصيل طويلة": ["مسافات التوصيل طويلة", "Long delivery distances", "ডেলিভারির দূরত্ব বেশি"],
+  "العمل على أكثر من تطبيق": ["العمل على أكثر من تطبيق", "Working on more than one app", "একাধিক অ্যাপে কাজ"],
+  e_movlim: ["اكتب رقم اللوحة والليمت المطلوب، واختر سبب الزيادة.", "Enter the plate, requested limit and reason.", "প্লেট নম্বর, চাওয়া লিমিট ও কারণ দিন।"],
   mBWhy: ["سبب التسليم", "Reason for returning", "ফেরতের কারণ"],
   mBDate: ["موعد التسليم المناسب", "Preferred return date", "ফেরতের পছন্দের তারিখ"],
   "لم أعد بحاجة للسيارة": ["لم أعد بحاجة للسيارة", "I no longer need the car", "আর গাড়ির প্রয়োজন নেই"],
@@ -689,7 +704,7 @@ async function send(p, btn, errId) {
     $("dNo").classList.remove("hidden"); $("dNo").textContent = j.no;
     ["aAmt", "aDet", "cDet", "aIban"].forEach(id => $(id).value = ""); ATT.a = []; ATT.c = []; drawFiles("a"); drawFiles("c"); $("ibBank").textContent = ""; $("aReason").value = ""; $("cCat").value = ""; $("aOk").checked = false;
     if (p.type === "تحديث بيانات") { updReset(); loadProf(); }
-    if (p.type === "طلب حركة") { Object.keys(MF).forEach(k => { MF[k] = null; mDraw(k); }); ["mIqNo", "mPlate", "mPlate2", "mPlate3", "mNote", "mDate", "mBDate"].forEach(id => $(id).value = ""); ["mKind", "mWhy", "mRType", "mBWhy"].forEach(id => $(id).value = ""); $("mKind").onchange(); }
+    if (p.type === "طلب حركة") { Object.keys(MF).forEach(k => { MF[k] = null; mDraw(k); }); ["mIqNo", "mPlate", "mPlate2", "mPlate3", "mPlate4", "mLimNow", "mLimNew", "mNote", "mDate", "mBDate"].forEach(id => $(id).value = ""); ["mKind", "mWhy", "mRType", "mBWhy", "mLimWhy"].forEach(id => $(id).value = ""); $("mKind").onchange(); }
     show("vDone");
   } catch (e) {
     err(errId, T("e_net"));
@@ -712,7 +727,7 @@ $("aSend").onclick = () => {
 };
 /* ===== طلبات الحركة: شريحة جديدة / بدل فاقد / إيجار سيارة ===== */
 const MF = { Iq: null, Pl: null, Reg: null, Old: null };
-$("mKind").onchange = () => { const k = $("mKind").value; $("mNew").classList.toggle("hidden", k !== "فتح شريحة بنزين جديدة"); $("mLost").classList.toggle("hidden", k !== "بدل فاقد للشريحة"); $("mRent").classList.toggle("hidden", k !== "إيجار سيارة"); $("mBack").classList.toggle("hidden", k !== "تسليم سيارة"); err("mErr", ""); };
+$("mKind").onchange = () => { const k = $("mKind").value; $("mNew").classList.toggle("hidden", k !== "فتح شريحة بنزين جديدة"); $("mLost").classList.toggle("hidden", k !== "بدل فاقد للشريحة"); $("mRent").classList.toggle("hidden", k !== "إيجار سيارة"); $("mBack").classList.toggle("hidden", k !== "تسليم سيارة"); $("mLim").classList.toggle("hidden", k !== "زيادة ليمت الشريحة"); err("mErr", ""); };
 document.addEventListener("click", e => { const b = e.target.closest("[data-mpick]"); if (b) $("m" + b.dataset.mpick + "F").click(); const x = e.target.closest("[data-mdel]"); if (x) { MF[x.dataset.mdel] = null; mDraw(x.dataset.mdel); } });
 function mDraw(k) { const f = MF[k], el = $("m" + k + "P"); el.innerHTML = f ? `<img alt="" src="data:${f.t};base64,${f.d}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-mdel="${k}" aria-label="×">×</button>` : ""; }
 Object.keys(MF).forEach(k => $("m" + k + "F").addEventListener("change", async e => { const f = e.target.files[0]; e.target.value = ""; err("mErr", ""); if (!f) return;
@@ -731,6 +746,10 @@ $("mSend").onclick = () => {
     if (!$("mWhy").value) return err("mErr", T("e_movwhy"));
     if ($("mPlate2").value.trim().length < 3) return err("mErr", T("e_movplate"));
     L.push("السبب: " + $("mWhy").value, "رقم اللوحة: " + $("mPlate2").value.trim()); add("Old", "صورة الشريحة");
+  } else if (k === "زيادة ليمت الشريحة") {
+    const ln = toLatin($("mLimNew").value).replace(/\D/g, ""), lo = toLatin($("mLimNow").value).replace(/\D/g, "");
+    if ($("mPlate4").value.trim().length < 3 || !ln || !$("mLimWhy").value) return err("mErr", T("e_movlim"));
+    L.push("رقم اللوحة: " + $("mPlate4").value.trim()); if (lo) L.push("الليمت الحالي: " + lo); L.push("الليمت المطلوب: " + ln, "سبب الزيادة: " + $("mLimWhy").value);
   } else if (k === "تسليم سيارة") {
     if ($("mPlate3").value.trim().length < 3 || !$("mBWhy").value || !$("mBCity").value.trim() || !$("mBDate").value) return err("mErr", T("e_movback"));
     L.push("رقم اللوحة: " + $("mPlate3").value.trim(), "سبب التسليم: " + $("mBWhy").value, "المدينة: " + $("mBCity").value.trim(), "موعد التسليم: " + $("mBDate").value);
