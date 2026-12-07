@@ -109,13 +109,12 @@ function doPost(e) {
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
   if (b.action === 'my_file') return json_(myFile_(clean_(b.iq, 10), clean_(b.tok, 40), String(b.id || '')));
   if (b.action === 'reply') return json_(driverReply_(b));
-  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles' || b.action === 'admin_fin') {
+  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles') {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr' && role !== 'dept') return json_({ ok: false, err: 'role' });
     const st = role === 'dept' ? STAFF[String(b.pass)] : null, dep = st ? String(st[1]) : role === 'legal' ? 'legal' : '';
     const who = st ? String(st[0]) : role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
-    if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; if (role === 'admin' || role === 'view') o.finMeta = finMeta_(); if (role === 'admin' || role === 'view' || dep === 'comp' || dep === 'mgr') { o.staff = {}; Object.values(STAFF).forEach(s => { if (s && DEPTS[s[1]]) (o.staff[s[1]] = o.staff[s[1]] || []).push(String(s[0])); }); } return json_(o); }
-    if (b.action === 'admin_fin') return json_(role === 'admin' ? finUp_(b) : { ok: false, err: 'role' });
+    if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; if (role === 'admin' || role === 'view' || dep === 'comp' || dep === 'mgr') { o.staff = {}; Object.values(STAFF).forEach(s => { if (s && DEPTS[s[1]]) (o.staff[s[1]] = o.staff[s[1]] || []).push(String(s[0])); }); } return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role, dep));
     if (b.action === 'admin_profiles') return json_(role === 'admin' || role === 'view' ? profiles_() : { ok: false, err: 'role' });
     return json_(adminUpdate_(b, role, who, dep));
@@ -229,30 +228,11 @@ function adminList_(role, dep) {
   if (!sh.getRange(1, 18).getValue()) sh.getRange(1, 18).setValue('الترجمة للعربي');
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
-  const FM = role === 'admin' || role === 'view' ? finMap_() : null;   // شيت المالية: بيظهر جنب طلبات السلف للإدارة بس
-  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ ...(FM && r[2] === 'سلفة' ? { fin: FM[String(r[3]).trim()] || null } : {}), dept: r[2] === 'شكوى' ? deptOf_(r) : '', sug: r[2] === 'شكوى' ? DEPT_OF[String(r[10])] || '' : '',
+  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ dept: r[2] === 'شكوى' ? deptOf_(r) : '', sug: r[2] === 'شكوى' ? DEPT_OF[String(r[10])] || '' : '',
     // الإحالة: إمتى اتحالت، وهل القسم المحال له رد بعدها
     ...(() => { if (r[2] !== 'شكوى' || deptOf_(r) === 'comp') return {}; const d = deptOf_(r), L = String(r[18] || '').split('\n').filter(l => l.indexOf('إلى ' + DEPTS[d] + ']') >= 0); const refAt = L.length ? L[L.length - 1].slice(0, 16) : ''; return { refAt, refDone: String(r[16] || '').indexOf(DEPTS[d]) === 0 }; })(), no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
     amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', dr: String(r[22] || ''), datt: attOf_(r[23]), dNew: (() => { const L = drLines_(r[22]); if (!L.length) return false; const last = L[L.length - 1].at; return !r[14] || last >= f(r[14]); })() })).reverse() };
-}
-// شيت المالية للشهر الحالي (الأدمن بيرفعه من صفحة الإدارة): إيجار السيارة والبنزين وإجمالي المديونية لكل مندوب — بيظهر جنب طلبات السلف
-const FIN_SHEET = 'مالية الشهر', FIN_HEAD = ['رقم الإقامة', 'الاسم', 'التطبيق', 'إيجار السيارة', 'البنزين', 'رسوم الدريس', 'إجمالي المديونية'];
-function finUp_(b) {
-  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 3000).map(r => [clean_(r[0], 10), clean_(r[1], 120), clean_(r[2], 30), Number(r[3]) || 0, Number(r[4]) || 0, Number(r[5]) || 0, Number(r[6]) || 0]).filter(r => /^[12]\d{9}$/.test(r[0]));
-  if (!rows.length) return { ok: false, err: 'empty' };
-  const s = ss_(); let sh = s.getSheetByName(FIN_SHEET); if (!sh) sh = s.insertSheet(FIN_SHEET);
-  sh.clearContents(); sh.getRange(1, 1, 1, FIN_HEAD.length).setValues([FIN_HEAD]); sh.getRange(2, 1, rows.length, 1).setNumberFormat('@'); sh.getRange(2, 1, rows.length, FIN_HEAD.length).setValues(rows);
-  const meta = { label: clean_(b.label, 40) || 'الشهر الحالي', at: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm'), file: clean_(b.file, 80), n: rows.length };
-  PropertiesService.getScriptProperties().setProperty('FIN_META', JSON.stringify(meta)); return { ok: true, n: rows.length, meta };
-}
-const finMeta_ = () => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('FIN_META') || 'null'); } catch (x) { return null; } };
-function finMap_() {
-  const sh = ss_().getSheetByName(FIN_SHEET), m = {}; if (!sh || sh.getLastRow() < 2) return m;
-  sh.getRange(2, 1, sh.getLastRow() - 1, FIN_HEAD.length).getValues().forEach(r => { const k = String(r[0]).trim(); if (!k) return; const o = m[k] = m[k] || { car: 0, fuel: 0, dress: 0, total: 0, apps: [] };
-    o.car += Number(r[3]) || 0; o.fuel += Number(r[4]) || 0; o.dress += Number(r[5]) || 0; o.total += Number(r[6]) || 0; if (r[2] && o.apps.indexOf(String(r[2])) < 0) o.apps.push(String(r[2])); });
-  Object.keys(m).forEach(k => { const o = m[k]; ['car', 'fuel', 'dress', 'total'].forEach(f => o[f] = Math.round(o[f] * 100) / 100); o.apps = o.apps.join(' + '); });
-  return m;
 }
 const attOf_ = v => String(v || '').split('\n').map(l => { const i = l.lastIndexOf(' | '); return i < 0 ? null : { n: l.slice(0, i), id: l.slice(i + 3).trim() }; }).filter(Boolean);
 // فتح مرفق: بيتأكد إن الملف تبع طلب اللي فاتح ليه صلاحية يشوفه (الشؤون القانونية = الشكاوى، المشرفين = السلف)
