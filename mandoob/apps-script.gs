@@ -35,7 +35,8 @@ function deptMail_(dep, subj, body) {
   if (!to.length) return; let url = ''; try { url = ScriptApp.getService().getUrl() + '?page=admin'; } catch (x) {}
   try { MailApp.sendEmail(to.join(','), subj, body + (url ? '\n\nافتح صفحة الإدارة: ' + url : '')); } catch (x) {}
 }
-const deptOf_ = r => DEPTS[String(r[24] || '')] ? String(r[24]) : DEPT_OF[String(r[10])] || 'comp';
+// الشكوى بتفضل عند قسم الشكاوى لحد ما يحيلها؛ DEPT_OF بيحدد القسم «المقترح» بس
+const deptOf_ = r => DEPTS[String(r[24] || '')] ? String(r[24]) : 'comp';
 // مين يشوف الطلب: الإدارة الكل، المشرفين السلف، الموارد البشرية كل الشكاوى، والأقسام شكاوى قسمهم (وقسم الشكاوى كل الشكاوى)
 const canSee_ = (role, dep, r) => role === 'admin' || role === 'view' ? true : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);
 const HR_USERS = {};     // الموارد البشرية: كلمة سر لكل موظف { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — بيشوفوا الشكاوى بس ويردّوا عليها، والمندوب بيشوف «الموارد البشرية»
@@ -171,7 +172,7 @@ function doPost(e) {
     }
     if (iban) saveIban_(iq, row[4], iban, clean_(type === 'سلفة' || UPD ? b.bank : b.reason, 60), clean_(b.holder, 80), row[8].slice(1), no);
     if (UPD) saveProfile_(iq, row[4], tok, upd, savedIds, iban, clean_(b.bank, 60), row[8].slice(1), no);
-    if (type === 'شكوى') { const dp = DEPT_OF[String(row[10])] || 'comp'; deptMail_(dp, `شكوى جديدة لـ${DEPTS[dp]} — ${row[4]} (${no})`, `وصلت شكوى جديدة من اختصاص ${DEPTS[dp]}.\n\nرقم الطلب: ${no}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nنوع الشكوى: ${row[10]}\nالتفاصيل: ${details}` + (row[17] && row[17] !== '-' ? `\nالترجمة: ${row[17]}` : '') + attNote); }
+    if (type === 'شكوى') { const dp = DEPT_OF[String(row[10])] || 'comp'; deptMail_('comp', `شكوى جديدة — ${row[4]} (${no})`, `وصلت شكوى جديدة إلى قسم الشكاوى.` + (dp !== 'comp' ? `\nالقسم المقترح: ${DEPTS[dp]}` : '') + `\n\nرقم الطلب: ${no}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nنوع الشكوى: ${row[10]}\nالتفاصيل: ${details}` + (row[17] && row[17] !== '-' ? `\nالترجمة: ${row[17]}` : '') + attNote); }
     if (NOTIFY) {
       try {
         MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `طلب ${type} جديد — ${row[4]} (${no})`,
@@ -220,7 +221,7 @@ function adminList_(role, dep) {
   if (!sh.getRange(1, 18).getValue()) sh.getRange(1, 18).setValue('الترجمة للعربي');
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
-  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ dept: r[2] === 'شكوى' ? deptOf_(r) : '', no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
+  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ dept: r[2] === 'شكوى' ? deptOf_(r) : '', sug: r[2] === 'شكوى' ? DEPT_OF[String(r[10])] || '' : '', no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
     amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', dr: String(r[22] || ''), datt: attOf_(r[23]), dNew: (() => { const L = drLines_(r[22]); if (!L.length) return false; const last = L[L.length - 1].at; return !r[14] || last >= f(r[14]); })() })).reverse() };
 }
