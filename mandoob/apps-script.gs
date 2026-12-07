@@ -237,23 +237,21 @@ function adminList_(role, dep) {
     allow: String(r[21]) === 'نعم', dr: String(r[22] || ''), datt: attOf_(r[23]), dNew: (() => { const L = drLines_(r[22]); if (!L.length) return false; const last = L[L.length - 1].at; return !r[14] || last >= f(r[14]); })() })).reverse() };
 }
 // شيت المالية للشهر الحالي (الأدمن بيرفعه من صفحة الإدارة): إيجار السيارة والبنزين وإجمالي المديونية لكل مندوب — بيظهر جنب طلبات السلف
-const FIN_SHEET = 'مالية الشهر', FIN_HEAD = ['رقم الإقامة', 'الاسم', 'التطبيق', 'إيجار السيارة', 'البنزين', 'رسوم الدريس', 'إجمالي المديونية', 'إيجار نوفمبر', 'بنزين نوفمبر', 'سلف نوفمبر', 'المديونية القديمة', 'إجمالي مديونية نوفمبر', 'باقي مديونية نوفمبر', 'الخاص (نوفمبر)', 'الخاص (ديسمبر)', 'طلبات نوفمبر', 'طلبات ديسمبر', 'مبلغ الجدولة', 'تفاصيل الجدولة'];
-const FIN_NUM = ['car', 'fuel', 'dress', 'total', 'ncar', 'nfuel', 'nadv', 'nold', 'ntot', 'nrest', 'nkhas', 'khas', 'nord', 'dord', 'sch'];   // الأعمدة من 4 لـ 18 (الشهر الحالي الأول، وبعده الشهر اللي قبله لو الشيت مجمّع)
+const FIN_SHEET = 'مالية الشهر', FIN_HEAD = ['رقم الإقامة', 'الاسم', 'التطبيق', 'إيجار السيارة', 'البنزين', 'رسوم الدريس', 'إجمالي المديونية'];
 function finUp_(b) {
-  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 3000).map(r => [clean_(r[0], 10), clean_(r[1], 120), clean_(r[2], 60)].concat(FIN_NUM.map((k, i) => Number(r[3 + i]) || 0), [clean_(r[18], 300)])).filter(r => /^[12]\d{9}$/.test(r[0]));
+  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 3000).map(r => [clean_(r[0], 10), clean_(r[1], 120), clean_(r[2], 30), Number(r[3]) || 0, Number(r[4]) || 0, Number(r[5]) || 0, Number(r[6]) || 0]).filter(r => /^[12]\d{9}$/.test(r[0]));
   if (!rows.length) return { ok: false, err: 'empty' };
   const s = ss_(); let sh = s.getSheetByName(FIN_SHEET); if (!sh) sh = s.insertSheet(FIN_SHEET);
-  sh.clear(); sh.getRange(1, 1, 1, FIN_HEAD.length).setValues([FIN_HEAD]); sh.getRange(2, 1, rows.length, 1).setNumberFormat('@'); sh.getRange(2, 1, rows.length, FIN_HEAD.length).setValues(rows);
-  const meta = { label: clean_(b.label, 40) || 'الشهر الحالي', at: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm'), file: clean_(b.file, 80), n: rows.length, nov: !!b.nov, upto: clean_(b.upto, 40) };
+  sh.clearContents(); sh.getRange(1, 1, 1, FIN_HEAD.length).setValues([FIN_HEAD]); sh.getRange(2, 1, rows.length, 1).setNumberFormat('@'); sh.getRange(2, 1, rows.length, FIN_HEAD.length).setValues(rows);
+  const meta = { label: clean_(b.label, 40) || 'الشهر الحالي', at: Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm'), file: clean_(b.file, 80), n: rows.length };
   PropertiesService.getScriptProperties().setProperty('FIN_META', JSON.stringify(meta)); return { ok: true, n: rows.length, meta };
 }
 const finMeta_ = () => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('FIN_META') || 'null'); } catch (x) { return null; } };
 function finMap_() {
   const sh = ss_().getSheetByName(FIN_SHEET), m = {}; if (!sh || sh.getLastRow() < 2) return m;
-  const W = Math.min(sh.getLastColumn(), FIN_HEAD.length);
-  sh.getRange(2, 1, sh.getLastRow() - 1, W).getValues().forEach(r => { const k = String(r[0]).trim(); if (!k) return; const o = m[k] = m[k] || { apps: [], scht: [] };
-    FIN_NUM.forEach((f, i) => o[f] = (o[f] || 0) + (Number(r[3 + i]) || 0)); if (r[2] && o.apps.indexOf(String(r[2])) < 0) o.apps.push(String(r[2])); if (r[18]) o.scht.push(String(r[18])); });
-  Object.keys(m).forEach(k => { const o = m[k]; FIN_NUM.forEach(f => o[f] = Math.round(o[f] * 100) / 100); o.apps = o.apps.join(' + '); o.scht = o.scht.join(' | '); });
+  sh.getRange(2, 1, sh.getLastRow() - 1, FIN_HEAD.length).getValues().forEach(r => { const k = String(r[0]).trim(); if (!k) return; const o = m[k] = m[k] || { car: 0, fuel: 0, dress: 0, total: 0, apps: [] };
+    o.car += Number(r[3]) || 0; o.fuel += Number(r[4]) || 0; o.dress += Number(r[5]) || 0; o.total += Number(r[6]) || 0; if (r[2] && o.apps.indexOf(String(r[2])) < 0) o.apps.push(String(r[2])); });
+  Object.keys(m).forEach(k => { const o = m[k]; ['car', 'fuel', 'dress', 'total'].forEach(f => o[f] = Math.round(o[f] * 100) / 100); o.apps = o.apps.join(' + '); });
   return m;
 }
 const attOf_ = v => String(v || '').split('\n').map(l => { const i = l.lastIndexOf(' | '); return i < 0 ? null : { n: l.slice(0, i), id: l.slice(i + 3).trim() }; }).filter(Boolean);

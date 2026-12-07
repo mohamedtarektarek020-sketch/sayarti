@@ -316,11 +316,11 @@ function xSheet(H, rows, widths) {
 $("advXl").onclick = () => {
   const adv = oldFirst(LIST.filter(r => r.type === "سلفة"));
   if (!adv.length) { alert("لا توجد طلبات سلف حتى الآن."); return; }
-  const H = ["رقم الطلب", "التاريخ", "الاسم", "الإقامة", "المنصة / الحساب", "المشرف", "المدينة", "الجوال", "المبلغ (ريال)", "السبب", "الآيبان", "البنك", "التفاصيل", "الترجمة للعربي", "الحالة", "الرد", "رد بواسطة", "تاريخ الرد", "طلبات نوفمبر", "إيجار نوفمبر", "بنزين نوفمبر", "سلف نوفمبر", "المديونية القديمة", "باقي مديونية نوفمبر", "طلبات ديسمبر", "إيجار ديسمبر", "بنزين ديسمبر (غير نهائي)", "مديونية ديسمبر", "مجموع نوفمبر + ديسمبر", "الخاص", "الجدولة", "تفاصيل الجدولة", "مستحق؟ (نعم / لا)", "ملاحظات المراجعة"];
+  const H = ["رقم الطلب", "التاريخ", "الاسم", "الإقامة", "المنصة / الحساب", "المشرف", "المدينة", "الجوال", "المبلغ (ريال)", "السبب", "الآيبان", "البنك", "التفاصيل", "الترجمة للعربي", "الحالة", "الرد", "رد بواسطة", "تاريخ الرد", "إيجار السيارة (الشهر الحالي)", "البنزين حتى الآن (غير نهائي)", "إجمالي مديونية الشهر", "التطبيق", "مستحق؟ (نعم / لا)", "ملاحظات المراجعة"];
   const rows = adv.map(r => { const [ib, bank] = ibOf(r.details);
-    return [r.no, xDate(r.date), r.name, r.iq, r.acc, r.sup, r.city, r.phone, Number(r.amount) || 0, r.reason, ib, bank, detOf(r.details), r.tr || "", r.status, r.reply, r.by || "", xDate(r.replied), ...(r.fin ? [r.fin.nord, r.fin.ncar, r.fin.nfuel, r.fin.nadv, r.fin.nold, r.fin.nrest, r.fin.dord, r.fin.car, r.fin.fuel, r.fin.total, Math.round(((r.fin.nrest || 0) + (r.fin.total || 0)) * 100) / 100, r.fin.khas, r.fin.sch, r.fin.scht || ""] : [r.fin === null ? "لا يوجد في شيت المالية" : ""].concat(Array(13).fill(""))), "", ""]; });
+    return [r.no, xDate(r.date), r.name, r.iq, r.acc, r.sup, r.city, r.phone, Number(r.amount) || 0, r.reason, ib, bank, detOf(r.details), r.tr || "", r.status, r.reply, r.by || "", xDate(r.replied), ...(r.fin ? [r.fin.car, r.fin.fuel, r.fin.total, r.fin.apps] : [r.fin === null ? "لا يوجد في شيت المالية" : "", "", "", ""]), "", ""]; });
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-  const ws = xSheet(H, rows, [14, 17, 30, 13, 26, 14, 12, 13, 12, 16, 28, 18, 40, 40, 14, 30, 16, 17, 12, 12, 12, 12, 14, 16, 12, 12, 14, 16, 18, 12, 12, 40, 16, 30]);
+  const ws = xSheet(H, rows, [14, 17, 30, 13, 26, 14, 12, 13, 12, 16, 28, 18, 40, 40, 14, 30, 16, 17, 20, 22, 18, 14, 16, 30]);
   XLSX.utils.book_append_sheet(wb, ws, "كل السلف");
   const st = {}; adv.forEach(r => { const k = r.status || "جديد"; st[k] = st[k] || [0, 0]; st[k][0]++; st[k][1] += Number(r.amount) || 0; });
   const sum = [["الحالة", "عدد الطلبات", "إجمالي المبالغ (ريال)"]].concat(Object.entries(st).map(([k, v]) => [k, v[0], v[1]]), [["الإجمالي", adv.length, adv.reduce((a, r) => a + (Number(r.amount) || 0), 0)]]);
@@ -334,36 +334,28 @@ const MONTHS = [["يناير", /يناير/], ["فبراير", /فبراير/], 
 const r2 = v => nf(Math.round((Number(v) || 0) * 100) / 100);
 const finLbl = () => { $("finBtn").textContent = "📥 شيت المالية" + (FINM ? " (" + FINM.label + ")" : ""); };
 const finBox = r => { if (r.fin === undefined || !FINM) return ""; const f = r.fin;
-  if (!f) return `<div class="fin none">💳 ${esc(FINM.label)}: لا يوجد للمندوب سطر في شيت المالية</div>`;
-  const nov = FINM.nov ? `<div>📅 <b>نوفمبر</b> <small>(خصم الرواتب لم ينزل بعد)</small>: الطلبات <b>${r2(f.nord)}</b> · 🚗 الإيجار <b>${r2(f.ncar)}</b> · ⛽ البنزين <b>${r2(f.nfuel)}</b> · 💵 السلف <b>${r2(f.nadv)}</b> · المديونية القديمة <b>${r2(f.nold)}</b> · الإجمالي <b>${r2(f.nrest)}</b></div>` : "";
-  const dec = `<div>📅 <b>${FINM.nov ? "ديسمبر" : esc(FINM.label)}</b>${FINM.upto ? ` <small>(حتى ${esc(FINM.upto)})</small>` : ""}: ${FINM.nov ? `الطلبات <b>${r2(f.dord)}</b> · ` : ""}🚗 الإيجار <b>${r2(f.car)}</b> · ⛽ البنزين <b>${r2(f.fuel)}</b> <small>(غير نهائي)</small> · الإجمالي <b>${r2(f.total)}</b></div>`;
-  const ex = [f.khas ? `🗂️ الخاص: <b>${r2(f.khas)}</b> <small>(بالسالب = رصيد للمندوب)</small>` : "", f.sch ? `🗓️ الجدولة: <b>${r2(f.sch)}</b>${f.scht ? ` <small>(${esc(f.scht)})</small>` : ""}` : ""].filter(Boolean).join(" · ");
-  return `<div class="fin">💳 <b>شيت المالية</b> <small>(رُفع <bdi dir="ltr">${esc(FINM.at)}</bdi>)${f.apps ? " — " + esc(f.apps) : ""}</small>${nov}${dec}${FINM.nov ? `<div>📌 مجموع مديونية نوفمبر + ديسمبر: <b>${r2((f.nrest || 0) + (f.total || 0))}</b></div>` : ""}${ex ? `<div>${ex}</div>` : ""}</div>`; };
+  return f ? `<div class="fin">💳 <b>${esc(FINM.label)}</b> <small>— من شيت المالية (رُفع <bdi dir="ltr">${esc(FINM.at)}</bdi>)</small><br>🚗 إيجار السيارة: <b>${r2(f.car)}</b> · ⛽ البنزين حتى الآن: <b>${r2(f.fuel)}</b> <small>(غير نهائي)</small> · 📌 إجمالي مديونية الشهر: <b>${r2(f.total)}</b>${f.apps ? ` <small>(${esc(f.apps)})</small>` : ""}</div>`
+    : `<div class="fin none">💳 ${esc(FINM.label)}: لا يوجد للمندوب سطر في شيت المالية</div>`; };
 $("finBtn").onclick = () => $("finFile").click();
 $("finFile").onchange = async e => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
   const b = $("finBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span> جاري الرفع...';
   try {
     const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }), N = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim(), num = v => Math.round((Number(v) || 0) * 100) / 100;
-    let rows = null, nov = false, upto = "";
+    let rows = null;
     for (const sn of wb.SheetNames) {
       const A = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" });
       for (let h = 0; h < Math.min(6, A.length) && !rows; h++) {
         const H = A[h].map(N), ix = re => H.findIndex(x => re.test(x));
-        if (H.includes("مبلغ الجدولة") && ix(/البنزين حتى الآن/) >= 0) {   // الشيت المجمّع «مراجعة السلف — نوفمبر وديسمبر»
-          nov = true; upto = (((A[h - 1] || []).map(N).find(x => /ديسمبر/.test(x)) || "").match(/حتى ([^)]+)/) || [])[1] || "";
-          rows = A.slice(h + 1).map(r => [String(r[1]).replace(/\D/g, ""), N(r[2]), N(r[3]), num(r[15]), num(r[16]), 0, num(r[17]), num(r[7]), num(r[8]), num(r[9]), num(r[10]), num(r[11]), num(r[12]), num(r[13]), num(r[18]), num(r[6]), num(r[14]), num(r[19]), N(r[20])]).filter(r => /^[12]\d{9}$/.test(r[0]));
-          break;
-        }
         const c = { iq: ix(/^(رقم )?(ال)?[اإ]قامة$/), nm: ix(/اسم المندوب/), app: ix(/^التطبيق$/), car: ix(/^سيارات$/), fuel: ix(/^بنزين$/), dr: ix(/الدريس/), tot: ix(/^[اإ]جمالي المديونية$/) };
         if (c.iq < 0 || c.car < 0 || c.fuel < 0) continue;
         rows = A.slice(h + 1).map(r => [String(r[c.iq]).replace(/\D/g, ""), c.nm < 0 ? "" : N(r[c.nm]), c.app < 0 ? "" : N(r[c.app]), num(r[c.car]), num(r[c.fuel]), c.dr < 0 ? 0 : num(r[c.dr]), c.tot < 0 ? 0 : num(r[c.tot])]).filter(r => /^[12]\d{9}$/.test(r[0]));
       }
       if (rows && rows.length) break; rows = null;
     }
-    if (!rows) throw "لم يتم العثور في الملف على أعمدة «اقامة» و«سيارات» و«بنزين» — تأكد أنه شيت الشؤون المالية للمناديب أو شيت «مراجعة السلف».";
-    const mo = nov ? ["نوفمبر + ديسمبر"] : MONTHS.find(m => m[1].test(file.name)) || MONTHS[new Date().getMonth()];
-    const j = await call({ action: "admin_fin", label: mo[0], file: file.name, rows, nov, upto });
+    if (!rows) throw "لم يتم العثور في الملف على أعمدة «اقامة» و«سيارات» و«بنزين» — تأكد أنه شيت الشؤون المالية للمناديب.";
+    const mo = MONTHS.find(m => m[1].test(file.name)) || MONTHS[new Date().getMonth()];
+    const j = await call({ action: "admin_fin", label: mo[0], file: file.name, rows });
     if (!j.ok) throw "لم يتم الرفع — يرجى المحاولة مرة أخرى.";
     toast("تم رفع شيت المالية (" + mo[0] + ") ✔ — " + j.n + " سطر"); await load(true);
   } catch (x) { alert(typeof x === "string" ? x : "تعذّرت قراءة الملف — تأكد أنه ملف إكسل (xlsx)."); }
