@@ -31,7 +31,7 @@ const DEPT_OF = { 'الراتب': 'fin', 'خصم أو مديونية': 'fin', '�
 const STAFF = {};      // موظفين الأقسام: { 'كلمة السر': ['الاسم', 'القسم', 'الإيميل'] } — القسم واحد من: comp / fin / move / legal / app / mgr (كلمة السر 8 حروف أو أكتر)
                        // الإيميل اختياري: لو موجود بيوصله تنبيه بكل شكوى جديدة لقسمه أو محالة لقسمه (وقسم الشكاوى بيوصله تنبيه بكل الشكاوى)
 function deptMail_(dep, subj, body, only) {
-  const to = [...new Set(Object.values(STAFF).filter(s => s && s[2] && /@/.test(s[2]) && (s[1] === dep || (!only && s[1] === 'comp'))).map(s => String(s[2]).trim()))];
+  const to = [...new Set(Object.values(STAFF).filter(s => s && s[2] && /@/.test(s[2]) && (s[1] === dep || (dep === 'move' && s[1] === 'mgr') || (!only && s[1] === 'comp'))).map(s => String(s[2]).trim()))];
   if (!to.length) return; let url = ''; try { url = ScriptApp.getService().getUrl() + '?page=admin'; } catch (x) {}
   try { MailApp.sendEmail(to.join(','), subj, body + (url ? '\n\nافتح صفحة الإدارة: ' + url : '')); } catch (x) {}
 }
