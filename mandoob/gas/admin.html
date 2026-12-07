@@ -96,6 +96,7 @@ bdi{unicode-bidi:isolate}
 .rq .det{margin-top:6px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .rq .det.drep{background:#eef2ff;border-radius:10px;padding:8px 10px;color:#312e81}
 .pill.s-dr{background:#e0e7ff;color:#3730a3}
+.rq .refst{margin-top:6px;padding:7px 10px;border-radius:10px;font-size:13.5px;font-weight:600}.rq .refst.wait{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}.rq .refst.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 .pill.s-dep{background:#f1f5f9;color:#334155;font-size:12px;vertical-align:middle}
 .rq .dref{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}.rq .dref select{flex:1;width:auto}
 .rq .allowr{margin-top:2px;font-size:13.5px}
@@ -139,7 +140,7 @@ bdi{unicode-bidi:isolate}
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
       <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>تحديث بيانات</option></select>
-      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option value="dnew">💬 فيها رد جديد من المندوب</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>مطلوب تعديل</option></select>
+      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option value="dnew">💬 فيها رد جديد من المندوب</option><option value="refwait">⏳ محالة ولم يرد القسم بعد</option><option value="refdone">✅ محالة وتم رد القسم</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>مطلوب تعديل</option></select>
       <select id="fp" aria-label="المشرف"><option value="">كل المشرفين</option></select>
       <select id="fd" aria-label="القسم" class="hidden"><option value="">كل الأقسام</option></select>
     </div>
@@ -159,7 +160,7 @@ let PASS = "", LIST = [];
 const ATT_MAX = 3, ATT_BYTES = 2 * 1024 * 1024, RATT = {};
 function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
 function err(m) { const e = $("err"); e.textContent = m || ""; e.style.display = m ? "block" : "none"; }
-let ROLE = "admin", WHO = "", DEP = "", DEPTS = {};
+let ROLE = "admin", WHO = "", DEP = "", DEPTS = {}, STAFFN = {};
 async function call(body) {
   const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ pass: PASS }, body)) });
   return r.json();
@@ -170,7 +171,7 @@ async function load(silent) {
   try {
     const j = await call({ action: "admin_list" });
     if (!j.ok) { err(j.err === "pass" ? "كلمة السر غير صحيحة (بعد عدة محاولات خاطئة يُقفل الدخول لمدة 10 دقائق)." : "حدثت مشكلة — يرجى المحاولة مرة أخرى."); ss.del("tq_admin"); return false; }
-    LIST = j.list; ROLE = j.role || "admin"; WHO = j.who || ""; DEP = j.dep || ""; DEPTS = j.depts || {};
+    LIST = j.list; ROLE = j.role || "admin"; WHO = j.who || ""; DEP = j.dep || ""; DEPTS = j.depts || {}; STAFFN = j.staff || {};
     $("fd").innerHTML = `<option value="">كل الأقسام</option>` + Object.keys(DEPTS).map(k => `<option value="${k}">${esc(DEPTS[k])}</option>`).join(""); $("fd").classList.toggle("hidden", !(ROLE === "admin" || ROLE === "view" || ROLE === "hr" || DEP === "comp")); ss.set("tq_admin", PASS);
     if (ROLE === "legal" || ROLE === "hr" || ROLE === "dept") { $("ft").value = "شكوى"; $("ft").disabled = true; }
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
@@ -186,18 +187,18 @@ async function load(silent) {
 }
 function filtered() {
   const q = $("fq").value.trim(), t = $("ft").value, s = $("fs").value, p = $("fp").value, dp = $("fd").value;
-  return LIST.filter(r => (s !== "dnew" || r.dNew) && (!q || String(r.name).includes(q) || String(r.iq).includes(q) || String(r.no).includes(q)) && (!t || r.type === t || (t === "تحديث بيانات" && r.type === "آيبان"))
-    && (!s || s === "dnew" || (s === "open" ? (r.status === "جديد" || r.status === "تحت المراجعة") : r.status === s)) && (!p || r.sup === p) && (!dp || r.dept === dp));
+  return LIST.filter(r => (s !== "dnew" || r.dNew) && (s !== "refwait" || (r.refAt !== undefined && !r.refDone)) && (s !== "refdone" || (r.refAt !== undefined && r.refDone)) && (!q || String(r.name).includes(q) || String(r.iq).includes(q) || String(r.no).includes(q)) && (!t || r.type === t || (t === "تحديث بيانات" && r.type === "آيبان"))
+    && (!s || s === "dnew" || s === "refwait" || s === "refdone" || (s === "open" ? (r.status === "جديد" || r.status === "تحت المراجعة") : r.status === s)) && (!p || r.sup === p) && (!dp || r.dept === dp));
 }
 function render() {
   const open = LIST.filter(r => r.status === "جديد" || r.status === "تحت المراجعة");
   $("kp").innerHTML = [["طلبات جديدة", LIST.filter(r => r.status === "جديد").length], ["تحت المراجعة", LIST.filter(r => r.status === "تحت المراجعة").length],
-    ["سلف مفتوحة (ريال)", nf(open.filter(r => r.type === "سلفة").reduce((a, r) => a + (Number(r.amount) || 0), 0))], ["شكاوى مفتوحة", open.filter(r => r.type === "شكوى").length], ["ردود جديدة من المناديب", LIST.filter(r => r.dNew).length], ["تحديثات بيانات جديدة", open.filter(r => r.type === "تحديث بيانات").length]]
+    ["سلف مفتوحة (ريال)", nf(open.filter(r => r.type === "سلفة").reduce((a, r) => a + (Number(r.amount) || 0), 0))], ["شكاوى مفتوحة", open.filter(r => r.type === "شكوى").length], ["ردود جديدة من المناديب", LIST.filter(r => r.dNew).length], ...(ROLE === "admin" || ROLE === "view" || DEP === "comp" ? [["محالة ولم يرد القسم", LIST.filter(r => r.refAt !== undefined && !r.refDone).length]] : []), ["تحديثات بيانات جديدة", open.filter(r => r.type === "تحديث بيانات").length]]
     .map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
   const L = filtered();
   $("list").innerHTML = L.length ? L.map(r => `<div class="rq ${r.type === "سلفة" ? "t-s" : r.type === "آيبان" ? "t-b" : r.type === "تحديث بيانات" ? "t-u" : "t-c"}" data-no="${esc(r.no)}">
     <div class="top"><div><div class="nm">${esc(r.name)}</div><div class="mt">إقامة <bdi dir="ltr">${esc(r.iq)}</bdi> · جوال <bdi dir="ltr">${esc(r.phone)}</bdi><br>${esc(r.acc)}${r.sup ? " · المشرف: " + esc(r.sup) : ""}</div></div><span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><span class="pill ${ST[r.status] || "s-new"}">${esc(r.status)}</span>${r.dNew ? `<span class="pill s-dr">💬 رد جديد من المندوب</span>` : ""}</span></div>
-    <div class="what">${r.type === "سلفة" ? "💰 سلفة " + nf(r.amount) + " ريال — " + esc(r.reason) : r.type === "آيبان" ? "🏦 آيبان — " + esc(r.reason) : r.type === "تحديث بيانات" ? "🪪 تحديث بيانات — " + esc(r.reason) : "📝 شكوى — " + esc(r.reason)}${r.dept ? ` <span class="pill s-dep">📂 ${esc(DEPTS[r.dept] || r.dept)}</span>` : ""}</div>
+    <div class="what">${r.type === "سلفة" ? "💰 سلفة " + nf(r.amount) + " ريال — " + esc(r.reason) : r.type === "آيبان" ? "🏦 آيبان — " + esc(r.reason) : r.type === "تحديث بيانات" ? "🪪 تحديث بيانات — " + esc(r.reason) : "📝 شكوى — " + esc(r.reason)}${r.dept ? ` <span class="pill s-dep">📂 ${esc(DEPTS[r.dept] || r.dept)}</span>` : ""}</div>${r.refAt !== undefined && (ROLE === "admin" || ROLE === "view" || DEP === "comp") ? `<div class="refst ${r.refDone ? "ok" : "wait"}">${r.refDone ? "✅ تم الرد من " : "⏳ لم يُرد بعد — محالة إلى "}<b>${esc(DEPTS[r.dept] || "")}</b>${STAFFN[r.dept] && STAFFN[r.dept].length ? " (" + esc(STAFFN[r.dept].join("، ")) + ")" : ""}${r.refAt ? ` · أُحيلت <bdi dir="ltr">${esc(r.refAt)}</bdi>${!r.refDone ? " · منذ " + Math.max(0, Math.floor((Date.now() - new Date(r.refAt.replace(" ", "T") + ":00+03:00")) / 864e5)) + " يوم" : ""}` : ""}</div>` : ""}
     ${r.details ? `<div class="det">${esc(r.details)}</div>` : ""}${r.tr ? `<div class="det tr"><b>🌐 الترجمة للعربي:</b> ${esc(r.tr)}</div>` : ""}${r.ratt && r.ratt.length ? `<div class="atts">📤 مرفقات الرد للمندوب (${r.ratt.length}): ${r.ratt.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}${r.att && r.att.length ? `<div class="atts">📎 المرفقات (${r.att.length}): ${r.att.map(a => `<button type="button" data-file="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : ""}
     <div class="mt">رقم الطلب <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.replied ? ` · آخر رد <bdi dir="ltr">${esc(r.replied)}</bdi>` : ""}</div>
     ${r.by ? `<div class="mt">آخر رد بواسطة: <b>${esc(r.by)}</b></div>` : ""}

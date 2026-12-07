@@ -113,7 +113,7 @@ function doPost(e) {
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr' && role !== 'dept') return json_({ ok: false, err: 'role' });
     const st = role === 'dept' ? STAFF[String(b.pass)] : null, dep = st ? String(st[1]) : role === 'legal' ? 'legal' : '';
     const who = st ? String(st[0]) : role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
-    if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; return json_(o); }
+    if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; if (role === 'admin' || role === 'view' || dep === 'comp') { o.staff = {}; Object.values(STAFF).forEach(s => { if (s && DEPTS[s[1]]) (o.staff[s[1]] = o.staff[s[1]] || []).push(String(s[0])); }); } return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role, dep));
     if (b.action === 'admin_profiles') return json_(role === 'admin' || role === 'view' ? profiles_() : { ok: false, err: 'role' });
     return json_(adminUpdate_(b, role, who, dep));
@@ -221,7 +221,9 @@ function adminList_(role, dep) {
   if (!sh.getRange(1, 18).getValue()) sh.getRange(1, 18).setValue('الترجمة للعربي');
   let n = 0;   // ترجمة الطلبات القديمة اللي لسه ماتترجمتش (20 في كل مرة)
   rows.forEach((r, i) => { if (n < 20 && r[0] && r[11] && r[17] === '') { const t = tr_(r[11]); r[17] = t || '-'; sh.getRange(i + 2, 18).setValue(r[17]); n++; } });
-  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ dept: r[2] === 'شكوى' ? deptOf_(r) : '', sug: r[2] === 'شكوى' ? DEPT_OF[String(r[10])] || '' : '', no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
+  return { ok: true, list: rows.filter(r => r[0] && canSee_(role, dep, r)).map(r => ({ dept: r[2] === 'شكوى' ? deptOf_(r) : '', sug: r[2] === 'شكوى' ? DEPT_OF[String(r[10])] || '' : '',
+    // الإحالة: إمتى اتحالت، وهل القسم المحال له رد بعدها
+    ...(() => { if (r[2] !== 'شكوى' || deptOf_(r) === 'comp') return {}; const d = deptOf_(r), L = String(r[18] || '').split('\n').filter(l => l.indexOf('إلى ' + DEPTS[d] + ']') >= 0); const refAt = L.length ? L[L.length - 1].slice(0, 16) : ''; return { refAt, refDone: String(r[16] || '').indexOf(DEPTS[d]) === 0 }; })(), no: r[0], date: f(r[1]), type: r[2], iq: String(r[3]), name: r[4], acc: r[5], sup: r[6], city: r[7], phone: String(r[8]),
     amount: r[9], reason: r[10], details: r[11], status: r[12] || 'جديد', reply: r[13] || '', replied: f(r[14]), by: r[16] || '', tr: r[17] && r[17] !== '-' ? r[17] : '', log: r[18] || '', att: attOf_(r[19]), ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', dr: String(r[22] || ''), datt: attOf_(r[23]), dNew: (() => { const L = drLines_(r[22]); if (!L.length) return false; const last = L[L.length - 1].at; return !r[14] || last >= f(r[14]); })() })).reverse() };
 }
