@@ -92,7 +92,7 @@ button{font:inherit;cursor:pointer}
 .choice .ic{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
 .choice .t1{font-weight:800;font-size:17px}
 .choice .t2{color:var(--muted);font-size:13.5px;margin-top:3px}
-.ic.b{background:var(--good-bg)} .ic.m{background:var(--money-bg)} .ic.c{background:var(--warn-bg)} .ic.l{background:var(--accent-soft)}
+.ic.f{background:var(--warn-bg)} .ic.b{background:var(--good-bg)} .ic.m{background:var(--money-bg)} .ic.c{background:var(--warn-bg)} .ic.l{background:var(--accent-soft)}
 .back{display:inline-flex;align-items:center;gap:6px;margin:16px 4px 10px;background:none;border:0;color:var(--muted);font-weight:700;font-size:14.5px;padding:0}
 h2{font-size:18px;margin:0 0 4px;font-weight:800}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.6;font-weight:500}
@@ -151,6 +151,7 @@ bdi{unicode-bidi:isolate}
     <div class="choices">
       <button class="choice" type="button" data-go="adv"><span class="ic m">💰</span><span><div class="t1" data-t="advT1">طلب سلفة</div><div class="t2">اطلب مبلغًا مقدمًا يُخصم من راتبك</div></span></button>
       <button class="choice" type="button" data-go="cmp"><span class="ic c">📝</span><span><div class="t1" data-t="cmpT1">تقديم شكوى</div><div class="t2" data-t="cmpT2">الراتب، الخصومات، البنزين، السيارة، المشرف، أو أي مشكلة أخرى</div></span></button>
+      <button class="choice" type="button" data-go="mov"><span class="ic f">⛽</span><span><div class="t1" data-t="movT1">الشرائح والسيارات</div><div class="t2" data-t="movT2">فتح شريحة بنزين، بدل فاقد للشريحة، إيجار سيارة</div></span></button>
       <button class="choice" type="button" data-go="upd"><span class="ic u">🪪</span><span><div class="t1" data-t="updT1">تحديث بياناتي</div><div class="t2" id="updT2" data-t="updT2">صورة الإقامة والرخصة والجواز، صورة شخصية، الآيبان ورقم الجوال</div></span></button>
       <button class="choice" type="button" data-go="list"><span class="ic l">📋</span><span><div class="t1" data-t="listT1">طلباتي</div><div class="t2" data-t="listT2">تابع حالة الطلبات التي قدمتها</div></span></button>
     </div>
@@ -191,6 +192,36 @@ bdi{unicode-bidi:isolate}
       <label for="cPh" data-t="phone">رقم الجوال</label><input id="cPh" type="tel" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx">
       <button class="main" id="cSend" type="button" data-t="cSend">إرسال الشكوى</button>
       <div class="err" id="cErr"></div>
+    </div>
+  </section>
+
+  <!-- طلبات الحركة: شريحة بنزين جديدة / بدل فاقد / إيجار سيارة -->
+  <section id="vMov" class="hidden">
+    <button class="back" type="button" data-go="home" data-t="back">→ رجوع</button>
+    <div class="card"><h2 data-t="movH">⛽ الشرائح والسيارات</h2>
+      <label for="mKind" data-t="mKind">نوع الطلب</label>
+      <select id="mKind"><option value="" data-t="chooseType">اختر النوع</option><option value="فتح شريحة بنزين جديدة" data-t="فتح شريحة بنزين جديدة">فتح شريحة بنزين جديدة</option><option value="بدل فاقد للشريحة" data-t="بدل فاقد للشريحة">بدل فاقد للشريحة</option><option value="إيجار سيارة" data-t="إيجار سيارة">إيجار سيارة</option></select>
+      <div id="mNew" class="hidden">
+        <div class="doc"><label data-t="mIqL">🪪 صورة الإقامة</label><input type="file" id="mIqF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Iq"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mIqP"></div><label for="mIqNo" data-t="mIqNo">رقم الإقامة</label><input id="mIqNo" inputmode="numeric" maxlength="10" placeholder="2xxxxxxxxx"></div>
+        <div class="doc"><label data-t="mPlL">🚗 صورة لوحة السيارة</label><input type="file" id="mPlF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Pl"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mPlP"></div><label for="mPlate" data-t="mPlate">رقم اللوحة</label><input id="mPlate" maxlength="20" placeholder="مثال: أ ب ج 1234" data-tp="mPlatePh"></div>
+        <div class="doc"><label data-t="mRegL">📄 صورة استمارة السيارة</label><input type="file" id="mRegF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Reg"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mRegP"></div></div>
+      </div>
+      <div id="mLost" class="hidden">
+        <label for="mWhy" data-t="mWhy">سبب طلب البدل</label>
+        <select id="mWhy"><option value="" data-t="chooseType">اختر النوع</option><option value="تلف الشريحة" data-t="تلف الشريحة">تلف الشريحة</option><option value="فقدان الشريحة" data-t="فقدان الشريحة">فقدان الشريحة</option></select>
+        <label for="mPlate2" data-t="mPlate">رقم اللوحة</label><input id="mPlate2" maxlength="20" placeholder="مثال: أ ب ج 1234" data-tp="mPlatePh">
+        <div class="doc"><label data-t="mOldL">📷 صورة الشريحة التالفة (اختياري)</label><input type="file" id="mOldF" accept="image/*" class="hidden"><button type="button" class="attBtn" data-mpick="Old"><span data-t="mPick">📷 تصوير أو اختيار صورة</span></button><div class="pick" id="mOldP"></div></div>
+      </div>
+      <div id="mRent" class="hidden">
+        <label for="mRType" data-t="mRType">نوع الإيجار</label>
+        <select id="mRType"><option value="" data-t="chooseType">اختر النوع</option><option value="يومي" data-t="يومي">يومي</option><option value="شهري" data-t="شهري">شهري</option><option value="منتهي بالتمليك" data-t="منتهي بالتمليك">منتهي بالتمليك</option></select>
+        <label for="mCity" data-t="mCity">المدينة</label><input id="mCity" maxlength="40">
+        <label for="mDate" data-t="mDate">موعد الاستلام المناسب</label><input id="mDate" type="date">
+      </div>
+      <label for="mNote" data-t="mNote">📝 ملاحظة (اختياري)</label><textarea id="mNote" maxlength="800" placeholder="أي تفاصيل إضافية" data-tp="mNotePh"></textarea>
+      <label for="mPh" data-t="phone">رقم الجوال</label><input id="mPh" type="tel" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx">
+      <button class="main" id="mSend" type="button" data-t="mSend">إرسال الطلب</button>
+      <div class="err" id="mErr"></div>
     </div>
   </section>
 
@@ -272,6 +303,42 @@ const L = {
   advT1: ["طلب سلفة", "Request an advance", "অগ্রিম টাকার আবেদন"],
   advT2: ["اطلب مبلغًا مقدمًا يُخصم من راتبك", "Get money in advance, deducted from your salary", "অগ্রিম টাকা নিন, যা আপনার বেতন থেকে কাটা হবে"],
   cmpT1: ["تقديم شكوى", "Submit a complaint", "অভিযোগ জমা দিন"],
+  movT1: ["الشرائح والسيارات", "Fuel cards & cars", "ফুয়েল কার্ড ও গাড়ি"],
+  movT2: ["فتح شريحة بنزين، بدل فاقد للشريحة، إيجار سيارة", "New fuel card, card replacement, car rental", "নতুন ফুয়েল কার্ড, কার্ড প্রতিস্থাপন, গাড়ি ভাড়া"],
+  movH: ["⛽ الشرائح والسيارات", "⛽ Fuel cards & cars", "⛽ ফুয়েল কার্ড ও গাড়ি"],
+  mKind: ["نوع الطلب", "Request type", "আবেদনের ধরন"],
+  "فتح شريحة بنزين جديدة": ["فتح شريحة بنزين جديدة", "New fuel card", "নতুন ফুয়েল কার্ড"],
+  "بدل فاقد للشريحة": ["بدل فاقد للشريحة", "Fuel card replacement", "ফুয়েল কার্ড প্রতিস্থাপন"],
+  "إيجار سيارة": ["إيجار سيارة", "Car rental", "গাড়ি ভাড়া"],
+  mIqL: ["🪪 صورة الإقامة", "🪪 Iqama photo", "🪪 ইকামার ছবি"],
+  mIqNo: ["رقم الإقامة", "Iqama number", "ইকামা নম্বর"],
+  mPlL: ["🚗 صورة لوحة السيارة", "🚗 Car plate photo", "🚗 গাড়ির নম্বর প্লেটের ছবি"],
+  mPlate: ["رقم اللوحة", "Plate number", "প্লেট নম্বর"],
+  mPlatePh: ["مثال: أ ب ج 1234", "e.g. ABC 1234", "যেমন: ABC 1234"],
+  mRegL: ["📄 صورة استمارة السيارة", "📄 Car registration (Istimara) photo", "📄 গাড়ির রেজিস্ট্রেশন (ইস্তিমারা) ছবি"],
+  mPick: ["📷 تصوير أو اختيار صورة", "📷 Take or choose a photo", "📷 ছবি তুলুন বা বেছে নিন"],
+  mWhy: ["سبب طلب البدل", "Reason for replacement", "প্রতিস্থাপনের কারণ"],
+  "تلف الشريحة": ["تلف الشريحة", "Damaged card", "কার্ড নষ্ট"],
+  "فقدان الشريحة": ["فقدان الشريحة", "Lost card", "কার্ড হারিয়েছে"],
+  mOldL: ["📷 صورة الشريحة التالفة (اختياري)", "📷 Photo of the damaged card (optional)", "📷 নষ্ট কার্ডের ছবি (ঐচ্ছিক)"],
+  mRType: ["نوع الإيجار", "Rental type", "ভাড়ার ধরন"],
+  "يومي": ["يومي", "Daily", "দৈনিক"], "شهري": ["شهري", "Monthly", "মাসিক"], "منتهي بالتمليك": ["منتهي بالتمليك", "Rent-to-own", "ভাড়া থেকে মালিকানা"],
+  mCity: ["المدينة", "City", "শহর"],
+  mDate: ["موعد الاستلام المناسب", "Preferred pickup date", "পছন্দের গ্রহণের তারিখ"],
+  mNote: ["📝 ملاحظة (اختياري)", "📝 Note (optional)", "📝 নোট (ঐচ্ছিক)"],
+  mNotePh: ["أي تفاصيل إضافية", "Any extra details", "অতিরিক্ত কোনো তথ্য"],
+  mSend: ["إرسال الطلب", "Send request", "আবেদন পাঠান"],
+  tMov: ["⛽ طلب حركة", "⛽ Fuel/car request", "⛽ ফুয়েল/গাড়ি আবেদন"],
+  doneMov: ["تم إرسال الطلب", "Request sent", "আবেদন পাঠানো হয়েছে"],
+  replyMove: ["🚗 رد قسم الحركة", "🚗 Movement department reply", "🚗 মুভমেন্ট বিভাগের উত্তর"],
+  e_movkind: ["اختر نوع الطلب.", "Choose the request type.", "আবেদনের ধরন বেছে নিন।"],
+  e_movfiles: ["أرفق صورة الإقامة وصورة اللوحة وصورة الاستمارة.", "Attach the iqama, plate and registration photos.", "ইকামা, প্লেট ও রেজিস্ট্রেশনের ছবি যুক্ত করুন।"],
+  e_moviq: ["رقم الإقامة المكتوب لا يطابق رقم إقامتك.", "The iqama number doesn't match yours.", "লেখা ইকামা নম্বর আপনার নম্বরের সাথে মেলে না।"],
+  e_movplate: ["اكتب رقم اللوحة.", "Enter the plate number.", "প্লেট নম্বর লিখুন।"],
+  e_movwhy: ["اختر سبب طلب البدل.", "Choose the replacement reason.", "প্রতিস্থাপনের কারণ বেছে নিন।"],
+  e_movrent: ["اختر نوع الإيجار واكتب المدينة وموعد الاستلام.", "Choose the rental type, city and pickup date.", "ভাড়ার ধরন, শহর ও গ্রহণের তারিখ দিন।"],
+  e_movday: ["قدّمت طلبين اليوم — يمكنك تقديم طلب جديد غدًا.", "You sent two requests today — try again tomorrow.", "আজ দুটি আবেদন পাঠিয়েছেন — আগামীকাল আবার চেষ্টা করুন।"],
+  e_movopen: ["لديك طلب من نفس النوع قيد المراجعة بالفعل.", "You already have an open request of this type.", "এই ধরনের একটি আবেদন ইতিমধ্যে পর্যালোচনায় আছে।"],
   cmpT2: ["الراتب، الخصومات، البنزين، السيارة، المشرف، أو أي مشكلة أخرى", "Salary, deduction, fuel, car, supervisor or any problem", "বেতন, কর্তন, পেট্রোল, গাড়ি, সুপারভাইজার বা যেকোনো সমস্যা"],
   listT1: ["طلباتي", "My requests", "আমার আবেদনসমূহ"],
   listT2: ["تابع حالة الطلبات التي قدمتها", "Track the status of your requests", "আপনার আবেদনের অবস্থা দেখুন"],
@@ -475,7 +542,7 @@ let DATA = null;
 async function loadData() { if (DATA) return DATA; const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("data"); DATA = await r.json(); return DATA; }
 
 function show(v) {
-  ["vLogin", "vHome", "vAdv", "vCmp", "vUpd", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
+  ["vLogin", "vHome", "vAdv", "vCmp", "vUpd", "vMov", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
   if (v === "vHome") advState();
   window.scrollTo(0, 0);
 }
@@ -603,10 +670,11 @@ async function send(p, btn, errId) {
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(p) });
     const j = await r.json();
     if (!j.ok) { err(errId, ERR(j.err, j)); return; }
-    $("dTitle").textContent = T(p.type === "سلفة" ? "doneAdv" : p.type === "آيبان" ? "doneIb" : p.type === "تحديث بيانات" ? "doneUpd" : "doneCmp"); $("dSub").textContent = AUTO(p.type) || T("keepNo");
+    $("dTitle").textContent = T(p.type === "طلب حركة" ? "doneMov" : p.type === "سلفة" ? "doneAdv" : p.type === "آيبان" ? "doneIb" : p.type === "تحديث بيانات" ? "doneUpd" : "doneCmp"); $("dSub").textContent = AUTO(p.type) || T("keepNo");
     $("dNo").classList.remove("hidden"); $("dNo").textContent = j.no;
     ["aAmt", "aDet", "cDet", "aIban"].forEach(id => $(id).value = ""); ATT.a = []; ATT.c = []; drawFiles("a"); drawFiles("c"); $("ibBank").textContent = ""; $("aReason").value = ""; $("cCat").value = ""; $("aOk").checked = false;
     if (p.type === "تحديث بيانات") { updReset(); loadProf(); }
+    if (p.type === "طلب حركة") { Object.keys(MF).forEach(k => { MF[k] = null; mDraw(k); }); ["mIqNo", "mPlate", "mPlate2", "mNote", "mDate"].forEach(id => $(id).value = ""); ["mKind", "mWhy", "mRType"].forEach(id => $(id).value = ""); $("mKind").onchange(); }
     show("vDone");
   } catch (e) {
     err(errId, T("e_net"));
@@ -627,6 +695,37 @@ $("aSend").onclick = () => {
   const det = $("aDet").value.trim();
   send(withFiles("a", Object.assign(payload("سلفة"), { amount: amt, reason: $("aReason").value, iban: ib, bank: ibBank(ib), holder, details: (det ? det + "\n" : "") + "الآيبان: " + ibFmt(ib) + " (" + ibBank(ib) + ") — باسم المندوب", phone: toLatin($("aPh").value).replace(/\D/g, "") })), $("aSend"), "aErr");
 };
+/* ===== طلبات الحركة: شريحة جديدة / بدل فاقد / إيجار سيارة ===== */
+const MF = { Iq: null, Pl: null, Reg: null, Old: null };
+$("mKind").onchange = () => { const k = $("mKind").value; $("mNew").classList.toggle("hidden", k !== "فتح شريحة بنزين جديدة"); $("mLost").classList.toggle("hidden", k !== "بدل فاقد للشريحة"); $("mRent").classList.toggle("hidden", k !== "إيجار سيارة"); err("mErr", ""); };
+document.addEventListener("click", e => { const b = e.target.closest("[data-mpick]"); if (b) $("m" + b.dataset.mpick + "F").click(); const x = e.target.closest("[data-mdel]"); if (x) { MF[x.dataset.mdel] = null; mDraw(x.dataset.mdel); } });
+function mDraw(k) { const f = MF[k], el = $("m" + k + "P"); el.innerHTML = f ? `<img alt="" src="data:${f.t};base64,${f.d}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(f.n)} · <bdi dir="ltr">${(b64Size(f.d) / 1048576).toFixed(1)} MB</bdi></span><button type="button" class="x" data-mdel="${k}" aria-label="×">×</button>` : ""; }
+Object.keys(MF).forEach(k => $("m" + k + "F").addEventListener("change", async e => { const f = e.target.files[0]; e.target.value = ""; err("mErr", ""); if (!f) return;
+  if (!/^image\//.test(f.type)) return err("mErr", T("e_atttype"));
+  try { let o; if (/^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 700 * 1024) o = { t: f.type, d: await readB64(f) }; else { o = await shrink(f); if (!o) return err("mErr", T("e_attsize")); }
+    MF[k] = { n: (f.name || k).slice(0, 80), t: o.t, d: o.d }; mDraw(k); } catch (x) { err("mErr", T("e_atttype")); } }));
+$("mSend").onclick = () => {
+  const k = $("mKind").value; if (!k) return err("mErr", T("e_movkind"));
+  const L = [], files = [], add = (key, nm) => { if (MF[key]) files.push({ n: nm + ".jpg", t: MF[key].t, d: MF[key].d }); };
+  if (k === "فتح شريحة بنزين جديدة") {
+    if (!MF.Iq || !MF.Pl || !MF.Reg) return err("mErr", T("e_movfiles"));
+    if (toLatin($("mIqNo").value).replace(/\D/g, "") !== IQ) return err("mErr", T("e_moviq"));
+    if ($("mPlate").value.trim().length < 3) return err("mErr", T("e_movplate"));
+    L.push("رقم الإقامة: " + IQ, "رقم اللوحة: " + $("mPlate").value.trim()); add("Iq", "صورة الإقامة"); add("Pl", "صورة اللوحة"); add("Reg", "صورة الاستمارة");
+  } else if (k === "بدل فاقد للشريحة") {
+    if (!$("mWhy").value) return err("mErr", T("e_movwhy"));
+    if ($("mPlate2").value.trim().length < 3) return err("mErr", T("e_movplate"));
+    L.push("السبب: " + $("mWhy").value, "رقم اللوحة: " + $("mPlate2").value.trim()); add("Old", "صورة الشريحة");
+  } else {
+    if (!$("mRType").value || !$("mCity").value.trim() || !$("mDate").value) return err("mErr", T("e_movrent"));
+    L.push("نوع الإيجار: " + $("mRType").value, "المدينة: " + $("mCity").value.trim(), "موعد الاستلام: " + $("mDate").value);
+  }
+  if (!phOk($("mPh").value)) return err("mErr", T("e_phone"));
+  const note = $("mNote").value.trim(); if (note) L.push("ملاحظة: " + note);
+  const p = Object.assign(payload("طلب حركة"), { reason: k, details: L.join("\n"), phone: toLatin($("mPh").value).replace(/\D/g, "") }); if (files.length) p.files = files;
+  send(p, $("mSend"), "mErr");
+};
+
 $("cSend").onclick = () => {
   if (!$("cCat").value) return err("cErr", T("e_cat"));
   if ($("cDet").value.trim().length < 5) return err("cErr", T("e_cmpDet"));
@@ -766,8 +865,8 @@ async function loadList() {
   try {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
-    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "قسم الشكاوى" ? "replyComp" : r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}${drHtml(r)}</div>`).join("")
+    box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : r.type === "طلب حركة" ? T("tMov") + " — " + esc(T(r.reason)) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "قسم الحركة" ? "replyMove" : r.by === "قسم الشكاوى" ? "replyComp" : r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}${drHtml(r)}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }
@@ -775,7 +874,7 @@ async function loadList() {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   const g = b.dataset.go;
-  if (g === "home") show("vHome"); else if (g === "adv") { if (ADV_PAUSED) { advState(); toast(T("advPaused")); return; } if (!advOpen()) { advState(); toast(T(HK("advHours"))); return; } err("aErr", ""); ibNowTxt(); show("vAdv"); } else if (g === "cmp") { err("cErr", ""); show("vCmp"); } else if (g === "upd") { err("uErr", ""); updPaint(); show("vUpd"); } else if (g === "list") { show("vList"); loadList(); }
+  if (g === "home") show("vHome"); else if (g === "adv") { if (ADV_PAUSED) { advState(); toast(T("advPaused")); return; } if (!advOpen()) { advState(); toast(T(HK("advHours"))); return; } err("aErr", ""); ibNowTxt(); show("vAdv"); } else if (g === "cmp") { err("cErr", ""); show("vCmp"); } else if (g === "upd") { err("uErr", ""); updPaint(); show("vUpd"); } else if (g === "mov") { err("mErr", ""); if (!$("mCity").value) $("mCity").value = ME.c || ""; if (!$("mPh").value && ME.ph) $("mPh").value = "0" + String(ME.ph).replace(/^0/, ""); show("vMov"); } else if (g === "list") { show("vList"); loadList(); }
 });
 $("goBtn").onclick = () => login($("iqama").value);
 $("iqama").addEventListener("keydown", e => { if (e.key === "Enter") $("goBtn").click(); });

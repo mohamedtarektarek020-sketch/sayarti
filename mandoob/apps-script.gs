@@ -30,15 +30,16 @@ const DEPTS = { comp: 'قسم الشكاوى', fin: 'قسم المالية', mov
 const DEPT_OF = { 'الراتب': 'fin', 'خصم أو مديونية': 'fin', 'البنزين / الشريحة': 'move', 'السيارة': 'move', 'المشرف': 'legal', 'التطبيق / الحساب': 'app', 'شكوى من قسم الحركة': 'mgr' };   // أي نوع تاني (زي «أخرى») بيروح لقسم الشكاوى
 const STAFF = {};      // موظفين الأقسام: { 'كلمة السر': ['الاسم', 'القسم', 'الإيميل'] } — القسم واحد من: comp / fin / move / legal / app / mgr (كلمة السر 8 حروف أو أكتر)
                        // الإيميل اختياري: لو موجود بيوصله تنبيه بكل شكوى جديدة لقسمه أو محالة لقسمه (وقسم الشكاوى بيوصله تنبيه بكل الشكاوى)
-function deptMail_(dep, subj, body) {
-  const to = [...new Set(Object.values(STAFF).filter(s => s && s[2] && /@/.test(s[2]) && (s[1] === dep || s[1] === 'comp')).map(s => String(s[2]).trim()))];
+function deptMail_(dep, subj, body, only) {
+  const to = [...new Set(Object.values(STAFF).filter(s => s && s[2] && /@/.test(s[2]) && (s[1] === dep || (!only && s[1] === 'comp'))).map(s => String(s[2]).trim()))];
   if (!to.length) return; let url = ''; try { url = ScriptApp.getService().getUrl() + '?page=admin'; } catch (x) {}
   try { MailApp.sendEmail(to.join(','), subj, body + (url ? '\n\nافتح صفحة الإدارة: ' + url : '')); } catch (x) {}
 }
 // الشكوى بتفضل عند قسم الشكاوى لحد ما يحيلها؛ DEPT_OF بيحدد القسم «المقترح» بس
 const deptOf_ = r => DEPTS[String(r[24] || '')] ? String(r[24]) : 'comp';
 // مين يشوف الطلب: الإدارة الكل، المشرفين السلف، الموارد البشرية كل الشكاوى، والأقسام شكاوى قسمهم (وقسم الشكاوى كل الشكاوى)
-const canSee_ = (role, dep, r) => role === 'admin' || role === 'view' ? true : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);
+const MOV_KINDS = ['فتح شريحة بنزين جديدة', 'بدل فاقد للشريحة', 'إيجار سيارة'];   // طلبات الحركة: بتروح لقسم الحركة بس
+const canSee_ = (role, dep, r) => role === 'admin' || role === 'view' ? true : r[2] === 'طلب حركة' ? role === 'dept' && dep === 'move' : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);
 const HR_USERS = {};     // الموارد البشرية: كلمة سر لكل موظف { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — بيشوفوا الشكاوى بس ويردّوا عليها، والمندوب بيشوف «الموارد البشرية»
 const SUP_PASS = '';     // كلمة سر المشرفين: بيشوفوا طلبات السلف وقرار الإدارة فيها بس (عرض فقط) — 8 حروف أو أكتر
 // مرفقات الطلبات (صور / PDF): بتتحفظ في فولدر خاص على Google Drive، ومحدش بيفتحها غير اللي ليه صلاحية من صفحة الإدارة
@@ -122,7 +123,10 @@ function doPost(e) {
   const iq = clean_(b.iq, 10);
   if (!/^[12]\d{9}$/.test(iq)) return json_({ ok: false, err: 'iq' });
   if (notSp_(iq)) return json_({ ok: false, err: 'notsp' });
-  const type = ['سلفة', 'شكوى', 'آيبان', 'تحديث بيانات'].indexOf(b.type) >= 0 ? b.type : '';
+  const type = ['سلفة', 'شكوى', 'آيبان', 'تحديث بيانات', 'طلب حركة'].indexOf(b.type) >= 0 ? b.type : '';
+  const MOV = type === 'طلب حركة';
+  if (MOV && MOV_KINDS.indexOf(String(b.reason)) < 0) return json_({ ok: false, err: 'movkind' });
+  if (MOV && b.reason === 'فتح شريحة بنزين جديدة' && (!Array.isArray(b.files) || b.files.length < 3)) return json_({ ok: false, err: 'movfiles' });
   const UPD = type === 'تحديث بيانات', upd = UPD ? updCheck_(b) : null; if (upd && !upd.ok) return json_({ ok: false, err: upd.err });
   if (!type) return json_({ ok: false, err: 'type' });
   if (type === 'سلفة' && ADV_PAUSED) return json_({ ok: false, err: 'paused' });
@@ -150,6 +154,8 @@ function doPost(e) {
     if (type === 'سلفة' && todayOf('سلفة') >= 1) return json_({ ok: false, err: 'advday' });
     if (type === 'شكوى' && todayOf('شكوى') >= 2) return json_({ ok: false, err: 'cmpday' });
     if (UPD && todayOf('تحديث بيانات') >= 2) return json_({ ok: false, err: 'updday' });
+    if (MOV && todayOf('طلب حركة') >= 2) return json_({ ok: false, err: 'movday' });
+    if (MOV && mine.some(r => r[2] === 'طلب حركة' && String(r[10]) === String(b.reason) && (r[12] === 'جديد' || r[12] === 'تحت المراجعة'))) return json_({ ok: false, err: 'movopen' });
     if (type === 'سلفة' && mine.some(r => r[2] === 'سلفة' && (r[12] === 'جديد' || r[12] === 'تحت المراجعة'))) return json_({ ok: false, err: 'open' });
     // بعد الموافقة على سلفة: مفيش سلفة جديدة غير بعد أسبوع — وبعد الرفض: بعد 3 أيام (من تاريخ الرد)
     if (type === 'سلفة') {
@@ -159,7 +165,7 @@ function doPost(e) {
         if (!best || u > best.u) best = { u, err: r[12] === 'مرفوض' ? 'advrej' : 'advweek' }; });
       if (best && best.u > Date.now()) return json_({ ok: false, err: best.err, until: Utilities.formatDate(new Date(best.u), 'Asia/Riyadh', 'yyyy-MM-dd') });
     }
-    const no = (type === 'سلفة' ? 'S' : type === 'آيبان' ? 'B' : UPD ? 'U' : 'C') + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd') + '-' + String(rows.length + 1).padStart(4, '0');
+    const no = (type === 'سلفة' ? 'S' : type === 'آيبان' ? 'B' : UPD ? 'U' : MOV ? 'M' : 'C') + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd') + '-' + String(rows.length + 1).padStart(4, '0');
     const row = [no, new Date(), type, "'" + iq, clean_(b.name, 120), clean_(b.acc, 200), clean_(b.sup, 80), clean_(b.city, 60), "'" + clean_(b.phone, 15),
       amount, UPD ? upd.reason : clean_(b.reason, 80), UPD ? updDetails_(upd, iban, b) : details, 'جديد', '', '', tok, '', UPD ? (upd.note ? tr_(upd.note) : '-') : tr_(details)];
     sh.appendRow(row);
@@ -172,10 +178,11 @@ function doPost(e) {
     }
     if (iban) saveIban_(iq, row[4], iban, clean_(type === 'سلفة' || UPD ? b.bank : b.reason, 60), clean_(b.holder, 80), row[8].slice(1), no);
     if (UPD) saveProfile_(iq, row[4], tok, upd, savedIds, iban, clean_(b.bank, 60), row[8].slice(1), no);
+    if (MOV) deptMail_('move', `طلب حركة جديد — ${row[10]} — ${row[4]} (${no})`, `وصل طلب جديد لقسم الحركة: ${row[10]}\n\nرقم الطلب: ${no}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nالجوال: ${row[8].slice(1)}\n\n${details}` + attNote, true);
     if (type === 'شكوى') { const dp = DEPT_OF[String(row[10])] || 'comp'; deptMail_('comp', `شكوى جديدة — ${row[4]} (${no})`, `وصلت شكوى جديدة إلى قسم الشكاوى.` + (dp !== 'comp' ? `\nالقسم المقترح: ${DEPTS[dp]}` : '') + `\n\nرقم الطلب: ${no}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nنوع الشكوى: ${row[10]}\nالتفاصيل: ${details}` + (row[17] && row[17] !== '-' ? `\nالترجمة: ${row[17]}` : '') + attNote); }
     if (NOTIFY) {
       try {
-        MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `طلب ${type} جديد — ${row[4]} (${no})`,
+        MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `${MOV ? 'طلب حركة' : 'طلب ' + type} جديد — ${row[4]} (${no})`,
           `النوع: ${type}\nالاسم: ${row[4]}\nالإقامة: ${iq}\nالحساب: ${row[5]}\nالمشرف: ${row[6]}\nالجوال: ${row[8].slice(1)}\n` +
           (type === 'سلفة' ? `المبلغ: ${amount} ريال\n` : '') + `السبب / النوع: ${row[10]}\nالتفاصيل: ${details}\n` + (row[17] ? `الترجمة: ${row[17]}\n` : '') + attNote + `\nافتح الشيت: ${ss_().getUrl()}`);
       } catch (x) {}
@@ -191,7 +198,7 @@ function status_(iq, tok) {
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: r[2] === 'شكوى' && r[16] ? 'قسم الشكاوى' : /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: r[2] === 'شكوى' && r[16] ? 'قسم الشكاوى' : r[2] === 'طلب حركة' && r[16] ? 'قسم الحركة' : /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', rAt: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', dr: drLines_(r[22]), datt: attOf_(r[23])
   })).reverse().slice(0, 20);
   return { ok: true, list, prof: prof_(iq, tok) };
