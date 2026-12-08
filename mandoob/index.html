@@ -424,6 +424,10 @@ const L = {
   autoLbl: ["🤖 رد تلقائي", "🤖 Automatic reply", "🤖 স্বয়ংক্রিয় উত্তর"],
   replyAdmin: ["رد الإدارة", "Management reply", "ব্যবস্থাপনার উত্তর"],
   replyComp: ["📥 رد قسم الشكاوى", "📥 Complaints department reply", "📥 অভিযোগ বিভাগের উত্তর"],
+  replyFin: ["💰 رد قسم المالية", "💰 Finance department reply", "💰 অর্থ বিভাগের উত্তর"],
+  replyApp: ["📱 رد قسم التطبيقات والحسابات", "📱 Apps & accounts department reply", "📱 অ্যাপ ও অ্যাকাউন্ট বিভাগের উত্তর"],
+  replySup: ["📋 رد قسم شكاوى المشرفين", "📋 Supervisor complaints department reply", "📋 সুপারভাইজার অভিযোগ বিভাগের উত্তর"],
+  replyMgr: ["📋 رد قسم شكاوى الحركة", "📋 Movement complaints department reply", "📋 মুভমেন্ট অভিযোগ বিভাগের উত্তর"],
   rattL: ["📎 مرفقات الرد", "📎 Reply attachments", "📎 উত্তরের সংযুক্তি"],
   fileFail: ["تعذّر فتح الملف، يُرجى المحاولة مرة أخرى.", "Could not open the file. Please try again.", "ফাইলটি খোলা যায়নি। আবার চেষ্টা করুন।"],
   openDl: ["فتح / تنزيل", "Open / download", "খুলুন / ডাউনলোড"],
@@ -903,7 +907,7 @@ async function loadList() {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
     box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : r.type === "طلب حركة" ? T("tMov") + " — " + esc(T(r.reason)) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T(r.by === "قسم الحركة" ? "replyMove" : r.by === "قسم الشكاوى" ? "replyComp" : r.by === "الشؤون القانونية" ? "replyLegal" : r.by === "الموارد البشرية" ? "replyHr" : "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}${drHtml(r)}</div>`).join("")
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.reply ? `<div class="rep"><b>${T({ "قسم الحركة": "replyMove", "قسم الشكاوى": "replyComp", "قسم المالية": "replyFin", "قسم التطبيقات والحسابات": "replyApp", "شكاوى المشرفين": "replySup", "شكاوى قسم الحركة": "replyMgr", "الشؤون القانونية": "replyLegal", "الموارد البشرية": "replyHr" }[r.by] || "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : ""}${drHtml(r)}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }

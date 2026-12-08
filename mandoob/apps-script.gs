@@ -198,7 +198,7 @@ function status_(iq, tok) {
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: r[2] === 'شكوى' && r[16] ? 'قسم الشكاوى' : r[2] === 'طلب حركة' && r[16] ? 'قسم الحركة' : /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: r[2] === 'شكوى' && r[16] ? (Object.values(DEPTS).find(d => String(r[16]).indexOf(d) === 0) || ((String(r[16]).match(/^(الشؤون القانونية|الموارد البشرية)/) || [])[1]) || 'قسم الشكاوى') : r[2] === 'طلب حركة' && r[16] ? 'قسم الحركة' : /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', rAt: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', dr: drLines_(r[22]), datt: attOf_(r[23])
   })).reverse().slice(0, 20);
   return { ok: true, list, prof: prof_(iq, tok) };
