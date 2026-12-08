@@ -191,6 +191,27 @@ function doPost(e) {
   } finally { lock.releaseLock(); }
 }
 
+// اسم القسم اللي بيظهر للمندوب على الرد
+const byLbl_ = (type, who) => { who = String(who || ''); if (!who) return '';
+  if (type === 'شكوى') return Object.values(DEPTS).find(d => who.indexOf(d) === 0) || ((who.match(/^(الشؤون القانونية|الموارد البشرية)/) || [])[1]) || 'قسم الشكاوى';
+  if (type === 'طلب حركة') return 'قسم الحركة';
+  return (who.match(/^(الشؤون القانونية|الموارد البشرية)/) || [])[1] || who; };
+// المحادثة كاملة للمندوب: كل ردود الأقسام (من «سجل الردود») + ردود المندوب، بالترتيب — من غير الملاحظات الداخلية (الإحالة / السماح بالرد)
+function thread_(r) {
+  const out = [], parts = String(r[18] || '').split(/\n(?=\d{4}-\d{2}-\d{2} \d{2}:\d{2} — )/);
+  let lastA = '';
+  parts.forEach(p => { const m = p.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) — ([\s\S]*)$/); if (!m || /^المندوب: /.test(m[2])) return;
+    let k = -1, st = '';   // «الاسم» ممكن يكون فيه « — » (القسم — الموظف) فبندوّر على « — الحالة»
+    STATUSES.forEach(s => { const j = m[2].indexOf(' — ' + s); if (j >= 0 && (k < 0 || j < k)) { k = j; st = s; } }); if (k < 0) return;
+    const who = m[2].slice(0, k); let tail = m[2].slice(k + 3 + st.length); if (tail.indexOf(': ') !== 0) return;
+    const t = tail.slice(2).replace(/(\s*\[(تم السماح للمندوب بالرد|تم إيقاف رد المندوب|أُحيلت من [^\]]*)\])+\s*$/, '').replace(/ \(\+ \d+ مرفق\)\s*$/, '').trim();
+    if (!t || t === lastA) return; lastA = t; out.push({ at: m[1], k: 'a', by: byLbl_(r[2], who), t }); });
+  const cur = String(r[13] || '').trim();
+  if (cur && cur !== lastA) out.push({ at: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', k: 'a', by: byLbl_(r[2], r[16]), t: cur });
+  drLines_(r[22]).forEach(d => out.push({ at: d.at, k: 'd', t: d.t }));
+  const key = x => x[0].at || '9999';
+  return out.map((x, i) => [x, i]).sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a[1] - b[1]).map(x => x[0]);
+}
 function status_(iq, tok) {
   if (notSp_(iq)) return { ok: false, err: 'notsp' };
   if (!/^[12]\d{9}$/.test(iq) || !/^[0-9a-f]{32}$/.test(tok || '')) return { ok: false, err: 'iq' };
@@ -198,7 +219,7 @@ function status_(iq, tok) {
   if (sh.getLastRow() < 2) return { ok: true, list: [] };
   const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues();
   const list = rows.filter(r => String(r[3]) === iq && String(r[15]) === tok).map(r => ({
-    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: r[2] === 'شكوى' && r[16] ? (Object.values(DEPTS).find(d => String(r[16]).indexOf(d) === 0) || ((String(r[16]).match(/^(الشؤون القانونية|الموارد البشرية)/) || [])[1]) || 'قسم الشكاوى') : r[2] === 'طلب حركة' && r[16] ? 'قسم الحركة' : /^الشؤون القانونية/.test(String(r[16] || '')) ? 'الشؤون القانونية' : /^الموارد البشرية/.test(String(r[16] || '')) ? 'الموارد البشرية' : (r[16] || ''), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
+    no: r[0], date: Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd'), type: r[2], amount: r[9], reason: r[10], status: r[12] || 'جديد', reply: r[13] || '', by: byLbl_(r[2], r[16]), th: thread_(r), att: attOf_(r[19]).length, ratt: attOf_(r[20]),
     allow: String(r[21]) === 'نعم', rAt: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', dr: drLines_(r[22]), datt: attOf_(r[23])
   })).reverse().slice(0, 20);
   return { ok: true, list, prof: prof_(iq, tok) };
