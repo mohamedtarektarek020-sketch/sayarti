@@ -200,12 +200,16 @@ const byLbl_ = (type, who) => { who = String(who || ''); if (!who) return '';
 function thread_(r) {
   const out = [], parts = String(r[18] || '').split(/\n(?=\d{4}-\d{2}-\d{2} \d{2}:\d{2} — )/);
   let lastA = '';
+  // الشكوى نفسها أول رسالة في المحادثة
+  if (r[2] === 'شكوى' && String(r[11] || '').trim()) out.push({ at: r[1] ? Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', k: 'q', t: String(r[11]).trim() });
   parts.forEach(p => { const m = p.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) — ([\s\S]*)$/); if (!m || /^المندوب: /.test(m[2])) return;
-    let k = -1, st = '';   // «الاسم» ممكن يكون فيه « — » (القسم — الموظف) فبندوّر على « — الحالة»
-    STATUSES.forEach(s => { const j = m[2].indexOf(' — ' + s); if (j >= 0 && (k < 0 || j < k)) { k = j; st = s; } }); if (k < 0) return;
-    const who = m[2].slice(0, k); let tail = m[2].slice(k + 3 + st.length); if (tail.indexOf(': ') !== 0) return;
-    const t = tail.slice(2).replace(/(\s*\[(تم السماح للمندوب بالرد|تم إيقاف رد المندوب|أُحيلت من [^\]]*)\])+\s*$/, '').replace(/ \(\+ \d+ مرفق\)\s*$/, '').trim();
-    if (!t || t === lastA) return; lastA = t; out.push({ at: m[1], k: 'a', by: byLbl_(r[2], who), t }); });
+    const rf = m[2].match(/\[أُحيلت من [^\]]*? إلى ([^\]]+)\]/);   // تحويل الشكوى لقسم تاني (من غير اسم الموظف)
+    (() => { let k = -1, st = '';   // «الاسم» ممكن يكون فيه « — » (القسم — الموظف) فبندوّر على « — الحالة»
+      STATUSES.forEach(s => { const j = m[2].indexOf(' — ' + s); if (j >= 0 && (k < 0 || j < k)) { k = j; st = s; } }); if (k < 0) return;
+      const who = m[2].slice(0, k); let tail = m[2].slice(k + 3 + st.length); if (tail.indexOf(': ') !== 0) return;
+      const t = tail.slice(2).replace(/(\s*\[(تم السماح للمندوب بالرد|تم إيقاف رد المندوب|أُحيلت من [^\]]*)\])+\s*$/, '').replace(/ \(\+ \d+ مرفق\)\s*$/, '').trim();
+      if (!t || t === lastA) return; lastA = t; out.push({ at: m[1], k: 'a', by: byLbl_(r[2], who), t }); })();
+    if (rf) out.push({ at: m[1], k: 'f', to: rf[1].trim() }); });
   const cur = String(r[13] || '').trim();
   if (cur && cur !== lastA) out.push({ at: r[14] ? Utilities.formatDate(new Date(r[14]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', k: 'a', by: byLbl_(r[2], r[16]), t: cur });
   drLines_(r[22]).forEach(d => out.push({ at: d.at, k: 'd', t: d.t }));

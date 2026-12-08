@@ -106,6 +106,7 @@ h2{font-size:18px;margin:0 0 4px;font-weight:800}
 .req .t2{color:var(--muted);font-size:13.5px;margin-top:4px}
 .req .drep{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px;line-height:1.6}
 .req .drep small{opacity:.7}
+.req .fwd{margin-top:8px;padding:6px 10px;border-radius:10px;border:1px dashed currentColor;font-size:13px;line-height:1.6;opacity:.85}
 .req .rbtn{margin-top:10px;width:100%;padding:10px;border:1.5px solid var(--accent);border-radius:12px;background:var(--card);color:var(--accent);font:inherit;font-weight:800;cursor:pointer}
 .rform{margin-top:10px}.rform textarea{min-height:90px}
 .rbox{background:#eef2ff;border-color:#6366f1;color:#312e81}.rbox button{background:#6366f1}
@@ -424,6 +425,8 @@ const L = {
   autoLbl: ["🤖 رد تلقائي", "🤖 Automatic reply", "🤖 স্বয়ংক্রিয় উত্তর"],
   replyAdmin: ["رد الإدارة", "Management reply", "ব্যবস্থাপনার উত্তর"],
   replyComp: ["📥 رد قسم الشكاوى", "📥 Complaints department reply", "📥 অভিযোগ বিভাগের উত্তর"],
+  myReq: ["📝 شكواك", "📝 Your complaint", "📝 আপনার অভিযোগ"],
+  fwdTo: ["تم تحويل شكواك إلى {0} المختص", "Your complaint was forwarded to {0}", "আপনার অভিযোগ {0}-এ পাঠানো হয়েছে"],
   replyFin: ["💰 رد قسم المالية", "💰 Finance department reply", "💰 অর্থ বিভাগের উত্তর"],
   replyApp: ["📱 رد قسم التطبيقات والحسابات", "📱 Apps & accounts department reply", "📱 অ্যাপ ও অ্যাকাউন্ট বিভাগের উত্তর"],
   replySup: ["📋 رد قسم شكاوى المشرفين", "📋 Supervisor complaints department reply", "📋 সুপারভাইজার অভিযোগ বিভাগের উত্তর"],
@@ -885,7 +888,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(
 /* رد المندوب على طلبه: بيظهر بس لو الإدارة سمحت بالرد على الطلب ده */
 const BYK = { "قسم الحركة": "replyMove", "قسم الشكاوى": "replyComp", "قسم المالية": "replyFin", "قسم التطبيقات والحسابات": "replyApp", "شكاوى المشرفين": "replySup", "شكاوى قسم الحركة": "replyMgr", "الشؤون القانونية": "replyLegal", "الموارد البشرية": "replyHr" };
 // المحادثة كاملة: ردود الأقسام وردود المندوب بالترتيب
-const thHtml = r => (r.th || []).map(x => x.k === "d" ? `<div class="drep"><b>${T("repMine")}:</b> ${esc(x.t)} <small dir="ltr">${esc(x.at)}</small></div>` : `<div class="rep"><b>${T(BYK[x.by] || "replyAdmin")}:</b> ${esc(x.t)}${x.at ? ` <small dir="ltr">${esc(x.at)}</small>` : ""}</div>`).join("");
+const DNM = { "قسم الشكاوى": ["قسم الشكاوى", "the complaints department", "অভিযোগ বিভাগ"], "قسم المالية": ["قسم المالية", "the finance department", "অর্থ বিভাগ"], "قسم الحركة": ["قسم الحركة", "the movement department", "মুভমেন্ট বিভাগ"], "شكاوى المشرفين": ["قسم شكاوى المشرفين", "the supervisor complaints department", "সুপারভাইজার অভিযোগ বিভাগ"], "قسم التطبيقات والحسابات": ["قسم التطبيقات والحسابات", "the apps & accounts department", "অ্যাপ ও অ্যাকাউন্ট বিভাগ"], "شكاوى قسم الحركة": ["قسم شكاوى الحركة", "the movement complaints department", "মুভমেন্ট অভিযোগ বিভাগ"] };
+const dnm = n => { const e = DNM[n]; return e ? (e[LANGS.indexOf(LANG)] ?? e[0]) : n; };
+const thHtml = r => (r.th || []).map(x => x.k === "q" ? `<div class="drep"><b>${T("myReq")}:</b> ${esc(x.t)}${x.at ? ` <small dir="ltr">${esc(x.at)}</small>` : ""}</div>` : x.k === "f" ? `<div class="fwd">↪️ ${T("fwdTo", esc(dnm(x.to)))} <small dir="ltr">${esc(x.at)}</small></div>` : x.k === "d" ? `<div class="drep"><b>${T("repMine")}:</b> ${esc(x.t)} <small dir="ltr">${esc(x.at)}</small></div>` : `<div class="rep"><b>${T(BYK[x.by] || "replyAdmin")}:</b> ${esc(x.t)}${x.at ? ` <small dir="ltr">${esc(x.at)}</small>` : ""}</div>`).join("");
 const drHtml = (r, noList) => (noList ? [] : r.dr || []).map(d => `<div class="drep"><b>${T("repMine")}:</b> ${esc(d.t)} <small dir="ltr">${esc(d.at)}</small></div>`).join("")
   + (r.datt && r.datt.length ? `<div class="ratt">📎 ${r.datt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "")
   + (r.allow ? `<div class="rslot"></div><button type="button" class="rbtn" data-rep="${esc(r.no)}">${T("repBtn")}</button>` : "");
@@ -910,7 +915,7 @@ async function loadList() {
     const j = await (await fetch(API + "?action=status&iq=" + IQ + "&tok=" + TOK)).json();
     if (!j.ok) throw 0;
     box.innerHTML = j.list.length ? j.list.map(r => `<div class="req"><div class="top"><div class="t1">${r.type === "سلفة" ? T("tAdv") + (r.amount ? " — " + Number(r.amount).toLocaleString("en-US") + " " + T("sar") : "") : r.type === "آيبان" ? T("tIb") + " — " + esc(r.reason) : r.type === "تحديث بيانات" ? T("tUpd") + " — " + esc(r.reason) : r.type === "طلب حركة" ? T("tMov") + " — " + esc(T(r.reason)) : T("tCmp") + " — " + esc(T(r.reason))}</div><span class="pill ${r.type === "تحديث بيانات" && r.status !== "مطلوب تعديل" ? "s-ok" : ST[r.status] || "s-new"}">${r.type === "تحديث بيانات" ? T(r.status === "مطلوب تعديل" ? "stUpdFix" : "stUpdOk") : esc(T(r.status))}</span></div>
-      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.th && r.th.some(x => x.k === "a") ? thHtml(r) + rattHtml(r) + drHtml(r, 1) : (r.reply ? `<div class="rep"><b>${T({ "قسم الحركة": "replyMove", "قسم الشكاوى": "replyComp", "قسم المالية": "replyFin", "قسم التطبيقات والحسابات": "replyApp", "شكاوى المشرفين": "replySup", "شكاوى قسم الحركة": "replyMgr", "الشؤون القانونية": "replyLegal", "الموارد البشرية": "replyHr" }[r.by] || "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : "") + drHtml(r)}</div>`).join("")
+      <div class="t2">${T("reqNo")} <bdi dir="ltr">${esc(r.no)}</bdi> · <bdi dir="ltr">${esc(r.date)}</bdi>${r.att ? " · " + T("attN", r.att) : ""}</div>${r.th && r.th.some(x => x.k === "a" || x.k === "f") ? thHtml(r) + rattHtml(r) + drHtml(r, 1) : thHtml({ th: (r.th || []).filter(x => x.k === "q") }) + (r.reply ? `<div class="rep"><b>${T({ "قسم الحركة": "replyMove", "قسم الشكاوى": "replyComp", "قسم المالية": "replyFin", "قسم التطبيقات والحسابات": "replyApp", "شكاوى المشرفين": "replySup", "شكاوى قسم الحركة": "replyMgr", "الشؤون القانونية": "replyLegal", "الموارد البشرية": "replyHr" }[r.by] || "replyAdmin")}:</b> ${esc(r.reply)}</div>${rattHtml(r)}` : r.ratt && r.ratt.length ? rattHtml(r) : (r.status === "جديد" || r.status === "تحت المراجعة") && AUTO(r.type) ? `<div class="rep auto"><b>${T("autoLbl")}:</b> ${AUTO(r.type)}</div>` : "") + drHtml(r)}</div>`).join("")
       : `<div class="card hint" style="text-align:center">${T("noReqs")}</div>`;
   } catch (e) { box.innerHTML = `<div class="card hint" style="text-align:center">${T("listFail")}</div>`; }
 }
