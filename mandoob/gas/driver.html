@@ -86,6 +86,13 @@ button{font:inherit;cursor:pointer}
 .ann .anntx b{display:block;font-size:16.5px;font-weight:800}
 .ann .anntx p{margin:4px 0 0;white-space:normal}
 .ann .anntag{font-size:12.5px;font-weight:800;color:var(--accent)}
+.annrail{display:none}
+@media (min-width:1000px){
+  body.onhome.hasrail .annrail{display:grid;align-content:start;gap:12px;position:fixed;top:24px;z-index:5;width:min(360px,calc((100vw - 520px)/2 - 40px));max-height:calc(100vh - 48px);overflow-y:auto}
+  .annrail.r{right:max(20px,env(safe-area-inset-right,0px))} .annrail.l{left:max(20px,env(safe-area-inset-left,0px))}
+  .annrail .ann{margin:0}
+  body.hasrail #annBox{display:none!important}
+}
 .pausebox{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:800;font-size:15px;line-height:1.8}
 .choice.closed{opacity:.6;background:var(--line)}.choice.closed .t2{color:var(--bad);font-weight:700}
 .req .ratt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:13.5px;font-weight:700}
@@ -591,7 +598,7 @@ DATA = {"v":2,"asOf":"2026-12-08","n":561,"d":{"051159a7ff6c31278138bb77":"b:pP3
 
 function show(v) {
   ["vLogin", "vHome", "vAdv", "vCmp", "vUpd", "vMov", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
-  if (v === "vHome") advState();
+  if (v === "vHome") advState(); document.body.classList.toggle("onhome", v === "vHome");
   window.scrollTo(0, 0);
 }
 function err(id, m) { const e = $(id); e.textContent = m || ""; e.style.display = m ? "block" : "none"; }
@@ -882,20 +889,24 @@ const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت ا
 /* مرفقات رد الإدارة: بتتفتح جوه الصفحة بعد التأكد من الإقامة ورمز التحقق */
 const rattHtml = r => r.ratt && r.ratt.length ? `<div class="ratt">${T("rattL")}: ${r.ratt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "";
 // الإعلانات: بتظهر فوق في الصفحة الرئيسية (الأحدث فوق)، والصورة بتكبر لما المندوب يدوس عليها
-const ANNIMG = {};
+const ANNIMG = {}, ANNP = {};
 async function loadAnn() {
-  const box = $("annBox"); box.innerHTML = ""; box.classList.add("hidden"); if (!API || !IQ) return;
+  const box = $("annBox"); box.innerHTML = ""; box.classList.add("hidden"); document.body.classList.remove("hasrail"); document.querySelectorAll(".annrail").forEach(x => x.remove()); if (!API || !IQ) return;
   try { const j = await (await fetch(API + "?action=ann&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return;
     const ps = (ME && ME.acc || []).map(x => String(x.p || "")).join(" ");
     const L = (j.list || []).filter(a => a.aud === "all" || (a.aud === "k" ? /كيت|keeta/i : /هنقر|hunger/i).test(ps)); if (!L.length) return;
-    box.innerHTML = L.map(a => `<article class="ann">${a.img ? `<button type="button" class="annimg" data-annimg="${esc(a.id)}" aria-label="${esc(a.title || "📢")}"><span class="spin"></span></button>` : ""}${a.title || a.text ? `<div class="anntx">${a.img ? "" : `<div class="anntag">📢</div>`}${a.title ? `<b>${esc(a.title)}</b>` : ""}${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}</div>` : ""}</article>`).join("");
-    box.classList.remove("hidden");
-    box.querySelectorAll("[data-annimg]").forEach(b => annImg(b));
+    const card = a => `<article class="ann">${a.img ? `<button type="button" class="annimg" data-annimg="${esc(a.id)}" aria-label="${esc(a.title || "📢")}"><span class="spin"></span></button>` : ""}${a.title || a.text ? `<div class="anntx">${a.img ? "" : `<div class="anntag">📢</div>`}${a.title ? `<b>${esc(a.title)}</b>` : ""}${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}</div>` : ""}</article>`;
+    box.innerHTML = L.map(card).join(""); box.classList.remove("hidden");
+    // على الشاشات الكبيرة: الإعلانات بتظهر في اليمين والشمال (إعلان واحد = نفسه في الجهتين، أكتر = بالتبادل)
+    const R = L.length === 1 ? L : L.filter((x, i) => i % 2 === 0), Lf = L.length === 1 ? L : L.filter((x, i) => i % 2 === 1);
+    [["r", R], ["l", Lf]].forEach(([k, arr]) => { if (!arr.length) return; const s = document.createElement("aside"); s.className = "annrail " + k; s.setAttribute("aria-label", "إعلانات"); s.innerHTML = arr.map(card).join(""); document.body.appendChild(s); });
+    document.body.classList.add("hasrail");
+    document.querySelectorAll("[data-annimg]").forEach(b => annImg(b));
   } catch (e) {}
 }
 async function annImg(btn) {
   const id = btn.dataset.annimg;
-  try { if (!ANNIMG[id]) { const j = await (await fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id))).json(); if (!j.ok) throw 0; ANNIMG[id] = "data:" + j.t + ";base64," + j.d; }
+  try { if (!ANNIMG[id]) { ANNP[id] = ANNP[id] || fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id)).then(r => r.json()); const j = await ANNP[id]; if (!j.ok) { delete ANNP[id]; throw 0; } ANNIMG[id] = "data:" + j.t + ";base64," + j.d; }
     btn.innerHTML = `<img src="${ANNIMG[id]}" alt="">`;
     btn.onclick = () => { closeViewer(); const v = document.createElement("div"); v.className = "viewer"; v.setAttribute("role", "dialog");
       v.innerHTML = `<div class="vbar"><span>📢</span><button type="button" data-close>${T("closeV")}</button></div><div class="vbody"><img src="${ANNIMG[id]}" alt=""></div>`;
