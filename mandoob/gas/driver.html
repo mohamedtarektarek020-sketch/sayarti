@@ -87,10 +87,11 @@ button{font:inherit;cursor:pointer}
 .ann .anntx p{margin:4px 0 0;white-space:normal}
 .ann .anntag{font-size:12.5px;font-weight:800;color:var(--accent)}
 .annrail{display:none}
-@media (min-width:1000px){
-  body.onhome.hasrail .annrail{display:grid;align-content:start;gap:12px;position:fixed;top:24px;z-index:5;width:min(360px,calc((100vw - 520px)/2 - 40px));max-height:calc(100vh - 48px);overflow-y:auto}
-  .annrail.r{right:max(20px,env(safe-area-inset-right,0px))} .annrail.l{left:max(20px,env(safe-area-inset-left,0px))}
-  .annrail .ann{margin:0}
+@media (min-width:1100px){
+  body.onhome.hasrail .annrail{display:grid;align-content:start;gap:14px;position:absolute;top:var(--railTop,180px);z-index:5;width:min(290px,calc(50vw - 300px))}
+  .annrail.r{left:calc(50% + 276px)} .annrail.l{right:calc(50% + 276px)}
+  .annrail .ann{border-radius:20px;box-shadow:0 8px 28px rgba(30,20,90,.10)}
+  .annrail .ann .annimg{min-height:200px}
   body.hasrail #annBox{display:none!important}
 }
 .pausebox{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:800;font-size:15px;line-height:1.8}
@@ -599,6 +600,7 @@ DATA = {"v":2,"asOf":"2026-12-08","n":561,"d":{"051159a7ff6c31278138bb77":"b:pP3
 function show(v) {
   ["vLogin", "vHome", "vAdv", "vCmp", "vUpd", "vMov", "vDone", "vList"].forEach(x => $(x).classList.toggle("hidden", x !== v));
   if (v === "vHome") advState(); document.body.classList.toggle("onhome", v === "vHome");
+  window.scrollTo(0, 0); if (v === "vHome" && typeof placeRails === "function") placeRails();
   window.scrollTo(0, 0);
 }
 function err(id, m) { const e = $(id); e.textContent = m || ""; e.style.display = m ? "block" : "none"; }
@@ -900,10 +902,13 @@ async function loadAnn() {
     // على الشاشات الكبيرة: الإعلانات بتظهر في اليمين والشمال (إعلان واحد = نفسه في الجهتين، أكتر = بالتبادل)
     const R = L.length === 1 ? L : L.filter((x, i) => i % 2 === 0), Lf = L.length === 1 ? L : L.filter((x, i) => i % 2 === 1);
     [["r", R], ["l", Lf]].forEach(([k, arr]) => { if (!arr.length) return; const s = document.createElement("aside"); s.className = "annrail " + k; s.setAttribute("aria-label", "إعلانات"); s.innerHTML = arr.map(card).join(""); document.body.appendChild(s); });
-    document.body.classList.add("hasrail");
+    document.body.classList.add("hasrail"); placeRails();
     document.querySelectorAll("[data-annimg]").forEach(b => annImg(b));
   } catch (e) {}
 }
+// الإعلانات الجانبية بتبدأ على نفس مستوى كارت بيانات المندوب
+function placeRails() { const h = $("vHome"); if (!h || h.classList.contains("hidden")) return; document.documentElement.style.setProperty("--railTop", Math.round(h.getBoundingClientRect().top + window.scrollY) + "px"); }
+window.addEventListener("resize", placeRails);
 async function annImg(btn) {
   const id = btn.dataset.annimg;
   try { if (!ANNIMG[id]) { ANNP[id] = ANNP[id] || fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id)).then(r => r.json()); const j = await ANNP[id]; if (!j.ok) { delete ANNP[id]; throw 0; } ANNIMG[id] = "data:" + j.t + ";base64," + j.d; }
