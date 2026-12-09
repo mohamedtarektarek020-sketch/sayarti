@@ -84,6 +84,20 @@ bdi{unicode-bidi:isolate}
 .kp div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .kp span{display:block;color:var(--muted);font-size:13px;font-weight:700}.kp b{font-size:24px;font-weight:800}
 .flt{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.annp{margin-top:14px}
+.annp h3{margin:0 0 4px;font-size:18px}
+.annf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.annf .wide{grid-column:1/-1}
+.annprev{margin-top:10px;max-width:260px;border-radius:14px;border:1px solid var(--line)}
+.annl{display:grid;gap:10px;margin-top:16px}
+.anni{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:16px;padding:10px;background:var(--bg)}
+.anni .th{width:96px;flex-shrink:0;border-radius:10px;overflow:hidden;background:var(--accent-soft);min-height:60px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.anni .th img{display:block;width:100%;height:auto}
+.anni .bd{flex:1;min-width:0;line-height:1.7;font-size:14px}
+.anni .bd b{font-size:15.5px}
+.anni .mt{color:var(--muted);font-size:12.5px}
+.anni .ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.anni .on{color:var(--good);font-weight:800}.anni .off{color:var(--bad);font-weight:800}
 .flt input,.flt select{width:auto;flex:1 1 160px;font-size:15px;padding:10px 12px}
 .list{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;max-width:860px;margin-inline:auto}
 @media (max-width:400px){.list{grid-template-columns:1fr}}
@@ -135,8 +149,22 @@ bdi{unicode-bidi:isolate}
   </section>
   <section id="vMain" class="hidden">
     <div class="card lift"><div class="who"><div><div class="nm">الطلبات</div><div class="meta" id="upd"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="refBtn" type="button">↻ تحديث</button><button class="ghost" id="xlBtn" type="button">⬇ إكسل</button><button class="ghost" id="advXl" type="button">💰 كل السلف إكسل</button><button class="ghost" id="profXl" type="button">🪪 بيانات المناديب إكسل</button><button class="ghost" id="outBtn" type="button">خروج</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="refBtn" type="button">↻ تحديث</button><button class="ghost" id="xlBtn" type="button">⬇ إكسل</button><button class="ghost" id="advXl" type="button">💰 كل السلف إكسل</button><button class="ghost" id="profXl" type="button">🪪 بيانات المناديب إكسل</button><button class="ghost hidden" id="annBtn" type="button">📢 الإعلانات</button><button class="ghost" id="outBtn" type="button">خروج</button></div></div>
       <div class="kp" id="kp"></div></div>
+    <div class="card annp hidden" id="annP">
+      <h3>📢 الإعلانات</h3><div class="hint">الإعلان بيظهر للمندوب فوق في الصفحة الرئيسية أول ما يدخل برقم الإقامة، والأحدث فوق. لو داس على الصورة بتكبر.</div>
+      <div class="annf">
+        <div class="wide"><label for="anT">العنوان (اختياري)</label><input id="anT" maxlength="120" placeholder="مثال: سلامتك تهمنا"></div>
+        <div class="wide"><label for="anX">نص الإعلان (اختياري لو فيه صورة)</label><textarea id="anX" maxlength="1500" placeholder="اكتب الإعلان هنا"></textarea></div>
+        <div class="wide"><label for="anI">صورة (اختياري)</label><input id="anI" type="file" accept="image/jpeg,image/png,image/webp"><img id="anPv" class="annprev hidden" alt="معاينة الصورة"></div>
+        <div><label for="anA">يظهر لـ</label><select id="anA"><option value="all">كل المناديب</option><option value="k">مناديب كيتا بس</option><option value="h">مناديب هنقرستيشن بس</option></select></div>
+        <div><label for="anF">يبدأ من (اختياري)</label><input id="anF" type="date"></div>
+        <div><label for="anE">ينتهي في (فاضي = لحد ما توقفه)</label><input id="anE" type="date"></div>
+      </div>
+      <div class="err" id="anErr"></div>
+      <button class="main" id="anGo" type="button">نشر الإعلان</button>
+      <div class="annl" id="anL"></div>
+    </div>
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
       <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>طلب حركة</option><option>تحديث بيانات</option></select>
@@ -177,6 +205,7 @@ async function load(silent) {
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
     $("advXl").classList.toggle("hidden", ROLE === "legal" || ROLE === "hr" || ROLE === "dept");
     $("profXl").classList.toggle("hidden", ROLE !== "admin" && ROLE !== "view");
+    $("annBtn").classList.toggle("hidden", ROLE !== "admin"); if (ROLE !== "admin") $("annP").classList.add("hidden");
     $("vLogin").classList.add("hidden"); $("vMain").classList.remove("hidden");
     $("upd").textContent = (ROLE === "dept" ? "📂 " + (DEPTS[DEP] || "") + (WHO ? " (" + WHO + ")" : "") + (DEP === "comp" ? " — كل الشكاوى وتحديث البيانات · " : DEP === "move" ? " — شكاوى القسم وطلبات الحركة · " : DEP === "mgr" ? " — كل ما يخص قسم الحركة · " : " — شكاوى القسم · ") : ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     const sups = [...new Set(LIST.map(r => r.sup).filter(Boolean))].sort();
@@ -281,6 +310,47 @@ $("list").addEventListener("change", async e => {
 $("goBtn").onclick = () => { PASS = $("pass").value; err(""); load(); };
 $("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("goBtn").click(); });
 $("refBtn").onclick = () => load();
+/* ===== الإعلانات (الإدارة بس) ===== */
+let ANIMG = null; const ANPIC = {};
+const AUDN = { all: "كل المناديب", k: "كيتا", h: "هنقرستيشن" };
+$("annBtn").onclick = () => { const p = $("annP"), h = !p.classList.contains("hidden"); p.classList.toggle("hidden", h); if (!h) { annList(); p.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+// الصورة بتتصغّر لعرض 1080 بكسل (JPEG) قبل الرفع علشان تفتح بسرعة عند المندوب
+$("anI").onchange = () => { const f = $("anI").files[0]; ANIMG = null; $("anPv").classList.add("hidden"); if (!f) return;
+  const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const W = Math.min(1080, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth), c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); const u = c.toDataURL("image/jpeg", 0.85);
+    ANIMG = { t: "image/jpeg", d: u.split(",")[1] }; $("anPv").src = u; $("anPv").classList.remove("hidden"); }; im.onerror = () => toast("الملف ده مش صورة"); im.src = fr.result; }; fr.readAsDataURL(f); };
+$("anGo").onclick = async () => {
+  const b = $("anGo"), e = $("anErr"); e.style.display = "none";
+  const body = { action: "ann_save", title: $("anT").value.trim(), text: $("anX").value.trim(), aud: $("anA").value, from: $("anF").value, to: $("anE").value };
+  if (ANIMG) body.img = ANIMG;
+  if (!body.title && !body.text && !body.img) { e.textContent = "اكتب نص الإعلان أو اختار صورة"; e.style.display = "block"; return; }
+  if (body.from && body.to && body.to < body.from) { e.textContent = "تاريخ النهاية قبل تاريخ البداية"; e.style.display = "block"; return; }
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try { const j = await call(body); if (!j.ok) throw j.err;
+    ["anT", "anX", "anF", "anE", "anI"].forEach(id => $(id).value = ""); $("anA").value = "all"; ANIMG = null; $("anPv").classList.add("hidden"); toast("✅ اتنشر الإعلان"); annList();
+  } catch (x) { e.textContent = x === "attsize" ? "الصورة كبيرة — جرّب صورة أصغر" : x === "atttype" ? "نوع الصورة مش مدعوم (JPG / PNG)" : "حصلت مشكلة، حاول تاني"; e.style.display = "block"; }
+  b.disabled = false; b.textContent = "نشر الإعلان";
+};
+async function annList() {
+  const L = $("anL"); L.innerHTML = '<div class="hint">جاري التحميل…</div>';
+  try { const j = await call({ action: "ann_list" }); if (!j.ok) throw 0;
+    if (!j.list.length) { L.innerHTML = '<div class="hint">مفيش إعلانات لسه.</div>'; return; }
+    L.innerHTML = j.list.map(a => `<div class="anni" data-id="${esc(a.id)}"><div class="th">${a.img ? `<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span>` : "📢"}</div><div class="bd">
+      ${a.title ? `<b>${esc(a.title)}</b><br>` : ""}${a.text ? esc(a.text).replace(/\n/g, "<br>") : ""}
+      <div class="mt">${esc(a.id)} · ${esc(a.at)} · يظهر لـ: ${esc(AUDN[a.aud] || "")}${a.from ? " · من " + esc(a.from) : ""}${a.to ? " · لحد " + esc(a.to) : " · لحد ما توقفه"}</div>
+      <div class="${a.live ? "on" : "off"}">${a.live ? "● ظاهر للمناديب دلوقتي" : a.st === "موقوف" ? "● موقوف" : "● مش ظاهر (خارج المدة)"}</div>
+      <div class="ac"><button class="ghost" type="button" data-on="${a.st === "موقوف" ? 1 : 0}">${a.st === "موقوف" ? "▶ إظهار" : "⏸ إيقاف"}</button><button class="ghost" type="button" data-del>🗑 حذف</button></div></div></div>`).join("");
+    j.list.filter(a => a.img).forEach(async a => { const th = L.querySelector(`[data-id="${a.id}"] .th`);
+      try { if (!ANPIC[a.id]) { const p = await call({ action: "ann_pic", id: a.id }); if (!p.ok) throw 0; ANPIC[a.id] = "data:" + p.t + ";base64," + p.d; } th.innerHTML = `<img src="${ANPIC[a.id]}" alt="">`; } catch (x) { th.textContent = "🖼"; } });
+  } catch (x) { L.innerHTML = '<div class="err" style="display:block">تعذّر تحميل الإعلانات</div>'; }
+}
+$("anL").onclick = async ev => {
+  const btn = ev.target.closest("button"); if (!btn) return; const id = btn.closest(".anni").dataset.id;
+  if (btn.hasAttribute("data-del") && !btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "متأكد؟ اضغط تاني للحذف"; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = "🗑 حذف"; } }, 4000); return; }
+  btn.disabled = true;
+  try { const j = await call(btn.hasAttribute("data-del") ? { action: "ann_set", id, del: true } : { action: "ann_set", id, on: btn.dataset.on === "1" }); if (!j.ok) throw 0; toast(btn.hasAttribute("data-del") ? "اتحذف الإعلان" : "تم"); annList(); }
+  catch (x) { btn.disabled = false; toast("حصلت مشكلة، حاول تاني"); }
+};
 /* إكسل بيانات المناديب: آخر صورة إقامة ورخصة وسيلفي وآيبان وجوال لكل مندوب، مع حالة انتهاء الإقامة والرخصة */
 $("profXl").onclick = async () => {
   const b = $("profXl"), lbl = b.textContent; b.disabled = true; b.innerHTML = '<span class="spin"></span>';

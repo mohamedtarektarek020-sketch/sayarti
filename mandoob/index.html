@@ -77,6 +77,15 @@ button{font:inherit;cursor:pointer}
 .doc .pick{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
 .doc .pick img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .doc .pick button.x{border:0;background:var(--bad-bg);color:var(--bad);border-radius:999px;width:28px;height:28px;font-weight:800;flex:none}
+.annbox{display:grid;gap:12px;margin-top:14px}
+.ann{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 20px rgba(30,20,90,.07)}
+.ann .annimg{display:flex;align-items:center;justify-content:center;width:100%;min-height:140px;padding:0;border:0;background:var(--accent-soft)}
+.ann .annimg img{display:block;width:100%;height:auto}
+.ann .annimg .spin{border-color:var(--line);border-top-color:var(--accent)}
+.ann .anntx{padding:12px 14px;line-height:1.8;font-size:15px}
+.ann .anntx b{display:block;font-size:16.5px;font-weight:800}
+.ann .anntx p{margin:4px 0 0;white-space:normal}
+.ann .anntag{font-size:12.5px;font-weight:800;color:var(--accent)}
 .pausebox{margin-top:14px;padding:14px 16px;border-radius:16px;background:#fff4e5;border:2px solid #f59e0b;color:#8a4b00;font-weight:800;font-size:15px;line-height:1.8}
 .choice.closed{opacity:.6;background:var(--line)}.choice.closed .t2{color:var(--bad);font-weight:700}
 .req .ratt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;font-size:13.5px;font-weight:700}
@@ -147,6 +156,7 @@ bdi{unicode-bidi:isolate}
   <section id="vHome" class="hidden">
     <div class="card lift"><div class="who"><div><div class="nm" id="whoName"></div><div class="meta" id="whoMeta"></div></div><button class="ghost" id="outBtn" type="button" data-t="logout">خروج</button></div></div>
     <div class="pausebox hidden" id="pauseBox" role="alert" data-t="advPaused"></div>
+    <div class="annbox hidden" id="annBox" aria-label="إعلانات"></div>
     <div class="updbox rbox hidden" id="repBox" role="alert"><div id="repMsg"></div><button type="button" data-go="list" data-t="repGo">فتح طلباتي والرد</button></div>
     <div class="updbox hidden" id="updBox" role="alert"><div id="updMsg"></div><button type="button" data-go="upd" data-t="updNowBtn">تحديث بياناتي الآن</button></div>
     <div class="choices">
@@ -608,7 +618,7 @@ function enter(iq, obj, tok) {
   const a = ME.acc && ME.acc[0];
   $("whoMeta").innerHTML = [`${T("iqShort")}: <bdi dir="ltr">${iq}</bdi>`, ME.acc && ME.acc.length ? esc(ME.acc.map(x => x.p).join(" + ")) : "", a && a.s ? T("supShort") + ": <bdi>" + esc(a.s) + "</bdi>" : ""].filter(Boolean).join(" · ");
   const ph = ME.ph ? "0" + String(ME.ph).replace(/^0+/, "") : ""; $("aPh").value = ph; $("cPh").value = ph;
-  updateHero(); PROF = null; updReset(); $("uPh").value = ph; loadProf();
+  updateHero(); PROF = null; updReset(); $("uPh").value = ph; loadProf(); loadAnn();
   resetLogin(); show("vHome");
 }
 let TOK = "", SECRET = "";
@@ -870,6 +880,27 @@ $("aIban").addEventListener("input", () => { err("aErr", ""); const x = ibClean(
 const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
 /* مرفقات رد الإدارة: بتتفتح جوه الصفحة بعد التأكد من الإقامة ورمز التحقق */
 const rattHtml = r => r.ratt && r.ratt.length ? `<div class="ratt">${T("rattL")}: ${r.ratt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "";
+// الإعلانات: بتظهر فوق في الصفحة الرئيسية (الأحدث فوق)، والصورة بتكبر لما المندوب يدوس عليها
+const ANNIMG = {};
+async function loadAnn() {
+  const box = $("annBox"); box.innerHTML = ""; box.classList.add("hidden"); if (!API || !IQ) return;
+  try { const j = await (await fetch(API + "?action=ann&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return;
+    const ps = (ME && ME.acc || []).map(x => String(x.p || "")).join(" ");
+    const L = (j.list || []).filter(a => a.aud === "all" || (a.aud === "k" ? /كيت|keeta/i : /هنقر|hunger/i).test(ps)); if (!L.length) return;
+    box.innerHTML = L.map(a => `<article class="ann">${a.img ? `<button type="button" class="annimg" data-annimg="${esc(a.id)}" aria-label="${esc(a.title || "📢")}"><span class="spin"></span></button>` : ""}${a.title || a.text ? `<div class="anntx">${a.img ? "" : `<div class="anntag">📢</div>`}${a.title ? `<b>${esc(a.title)}</b>` : ""}${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}</div>` : ""}</article>`).join("");
+    box.classList.remove("hidden");
+    box.querySelectorAll("[data-annimg]").forEach(b => annImg(b));
+  } catch (e) {}
+}
+async function annImg(btn) {
+  const id = btn.dataset.annimg;
+  try { if (!ANNIMG[id]) { const j = await (await fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id))).json(); if (!j.ok) throw 0; ANNIMG[id] = "data:" + j.t + ";base64," + j.d; }
+    btn.innerHTML = `<img src="${ANNIMG[id]}" alt="">`;
+    btn.onclick = () => { closeViewer(); const v = document.createElement("div"); v.className = "viewer"; v.setAttribute("role", "dialog");
+      v.innerHTML = `<div class="vbar"><span>📢</span><button type="button" data-close>${T("closeV")}</button></div><div class="vbody"><img src="${ANNIMG[id]}" alt=""></div>`;
+      v.addEventListener("click", e => { if (e.target === v || e.target.closest("[data-close]")) closeViewer(); }); document.body.appendChild(v); };
+  } catch (e) { const a = btn.closest(".ann"); if (a && !a.querySelector(".anntx")) a.remove(); else btn.remove(); }
+}
 let VURL = null;
 function closeViewer() { const v = document.querySelector(".viewer"); if (v) v.remove(); if (VURL) { URL.revokeObjectURL(VURL); VURL = null; } }
 async function openMyFile(btn) {

@@ -96,6 +96,8 @@ function doGet(e) {
   const p = e.parameter || {};
   if (p.action === 'status') return json_(status_(clean_(p.iq, 10), clean_(p.tok, 40)));
   if (p.action === 'config') return json_({ ok: true, advPaused: ADV_PAUSED });
+  if (p.action === 'ann') return json_(annFor_(clean_(p.iq, 10), clean_(p.tok, 40)));
+  if (p.action === 'ann_img') return json_(annImg_(clean_(p.iq, 10), clean_(p.tok, 40), clean_(p.id, 20)));
   const admin = p.page === 'admin';
   const t = HtmlService.createTemplateFromFile(admin ? 'admin' : 'driver');   // ملفات driver.html و admin.html من فولدر gas
   t.url = ScriptApp.getService().getUrl();
@@ -109,11 +111,12 @@ function doPost(e) {
   if (b.action === 'status') return json_(status_(clean_(b.iq, 10), clean_(b.tok, 40)));
   if (b.action === 'my_file') return json_(myFile_(clean_(b.iq, 10), clean_(b.tok, 40), String(b.id || '')));
   if (b.action === 'reply') return json_(driverReply_(b));
-  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles') {
+  if (b.action === 'admin_list' || b.action === 'admin_update' || b.action === 'admin_file' || b.action === 'admin_profiles' || /^ann_(list|save|set|pic)$/.test(String(b.action))) {
     const role = adminOk_(b.pass); if (!role) return json_({ ok: false, err: 'pass' });
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr' && role !== 'dept') return json_({ ok: false, err: 'role' });
     const st = role === 'dept' ? STAFF[String(b.pass)] : null, dep = st ? String(st[1]) : role === 'legal' ? 'legal' : '';
     const who = st ? String(st[0]) : role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
+    if (/^ann_/.test(String(b.action))) return json_(role === 'admin' ? annAdmin_(b) : { ok: false, err: 'role' });   // الإعلانات: الإدارة بس
     if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; if (role === 'admin' || role === 'view' || dep === 'comp' || dep === 'mgr') { o.staff = {}; Object.values(STAFF).forEach(s => { if (s && DEPTS[s[1]]) (o.staff[s[1]] = o.staff[s[1]] || []).push(String(s[0])); }); } return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role, dep));
     if (b.action === 'admin_profiles') return json_(role === 'admin' || role === 'view' ? profiles_() : { ok: false, err: 'role' });
@@ -421,6 +424,59 @@ function profiles_() {
   const sh = ss_().getSheetByName(PROF_SHEET); if (!sh || sh.getLastRow() < 2) return { ok: true, list: [] };
   return { ok: true, list: sh.getRange(2, 1, sh.getLastRow() - 1, PROF_HEAD.length).getValues().filter(r => r[0]).map(r => ({ iq: String(r[0]), name: r[1], ph: String(r[2] || ''), ph2: String(r[18] || ''), iban: String(r[3] || ''), bank: r[4],
     iqImg: !!r[5], iqExp: ymd_(r[6]), iqAt: ymd_(r[7]), licImg: !!r[8], licExp: ymd_(r[9]), licAt: ymd_(r[10]), selfie: !!r[11], selfAt: ymd_(r[12]), passImg: !!r[16], passAt: ymd_(r[17]), at: ymd_(r[13]), no: r[14], moto: !!r[19], motoAt: ymd_(r[20]), pub: !!r[21], pubAt: ymd_(r[22]), light: !!r[23], lightAt: ymd_(r[24]), note: String(r[25] || '') })) };
+}
+
+/* ===== الإعلانات: الإدارة بس (كلمة سر الإدارة) بتنزّل إعلان (عنوان ونص و/أو صورة)، وبيظهر للمناديب فوق في الصفحة الرئيسية =====
+ * كل إعلان صف في شيت «الإعلانات»، والصورة في فولدر المرفقات. الإعلان بيظهر لحد ما يتوقف أو يتمسح (أو لحد تاريخ «إلى» لو اتحدد) */
+const ANN_SHEET = 'الإعلانات', ANN_HEAD = ['رقم الإعلان', 'تاريخ الإضافة', 'العنوان', 'النص', 'الصورة', 'يظهر لـ', 'من', 'إلى', 'الحالة'];
+const ANN_AUD = { all: 'كل المناديب', k: 'كيتا', h: 'هنقرستيشن' };
+function annSh_() { const ss = ss_(); let sh = ss.getSheetByName(ANN_SHEET);
+  if (!sh) { sh = ss.insertSheet(ANN_SHEET); sh.getRange(1, 1, 1, ANN_HEAD.length).setValues([ANN_HEAD]).setFontWeight('bold').setBackground('#2b2470').setFontColor('#ffffff'); sh.setFrozenRows(1); sh.setRightToLeft(true); sh.setColumnWidth(4, 320); }
+  return sh; }
+const annRows_ = () => { const sh = annSh_(); return sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ANN_HEAD.length).getValues() : []; };
+const annAud_ = v => Object.keys(ANN_AUD).find(k => ANN_AUD[k] === String(v)) || 'all';
+const annLive_ = r => { const d = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd'), f = ymd_(r[6]), t = ymd_(r[7]); return !!r[0] && String(r[8]) === 'ظاهر' && (!f || f <= d) && (!t || t >= d); };
+const annOk_ = (iq, tok) => !notSp_(iq) && /^[12]\d{9}$/.test(iq) && /^[0-9a-f]{32}$/.test(tok || '');
+// الإعلانات الظاهرة دلوقتي للمندوب (الأحدث فوق) — التصفية حسب المنصة بتحصل في صفحة المندوب
+function annFor_(iq, tok) {
+  if (!annOk_(iq, tok)) return { ok: false, err: 'iq' };
+  return { ok: true, list: annRows_().filter(annLive_).map(r => ({ id: String(r[0]), at: ymd_(r[1]), title: String(r[2] || ''), text: String(r[3] || ''), img: !!idOf_(r[4]), aud: annAud_(r[5]) })).reverse() };
+}
+function annImg_(iq, tok, id) {
+  if (!annOk_(iq, tok)) return { ok: false, err: 'iq' };
+  const r = annRows_().find(x => String(x[0]) === id && annLive_(x)), fid = r && idOf_(r[4]); if (!fid) return { ok: false, err: 'no' };
+  const c = CacheService.getScriptCache(), k = 'annimg:' + fid, hit = c.get(k); if (hit) return JSON.parse(hit);
+  const bl = DriveApp.getFileById(fid).getBlob(), o = { ok: true, t: bl.getContentType(), d: Utilities.base64Encode(bl.getBytes()) };
+  try { const s = JSON.stringify(o); if (s.length < 95000) c.put(k, s, 21600); } catch (x) {}
+  return o;
+}
+function annAdmin_(b) {
+  if (b.action === 'ann_list') return { ok: true, list: annRows_().filter(r => r[0]).map(r => ({ id: String(r[0]), at: r[1] ? Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', title: String(r[2] || ''), text: String(r[3] || ''),
+    img: !!idOf_(r[4]), aud: annAud_(r[5]), from: ymd_(r[6]), to: ymd_(r[7]), st: String(r[8] || ''), live: annLive_(r) })).reverse() };
+  const id = clean_(b.id, 20);
+  if (b.action === 'ann_pic') { const r = annRows_().find(x => String(x[0]) === id), fid = r && idOf_(r[4]); if (!fid) return { ok: false, err: 'no' };
+    const bl = DriveApp.getFileById(fid).getBlob(); return { ok: true, t: bl.getContentType(), d: Utilities.base64Encode(bl.getBytes()) }; }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = annSh_();
+    if (b.action === 'ann_save') {
+      const title = clean_(b.title, 120), text = clean_(b.text, 1500), aud = ANN_AUD[b.aud] ? String(b.aud) : 'all';
+      const from = dateOk_(b.from) ? String(b.from) : '', to = dateOk_(b.to) ? String(b.to) : '';
+      if (from && to && to < from) return { ok: false, err: 'anndates' };
+      let img = null; if (b.img) { const c = attCheck_([{ n: 'إعلان', t: b.img.t, d: b.img.d }]); if (!c.ok) return c; if (c.list[0].t === 'application/pdf') return { ok: false, err: 'atttype' }; img = c.list[0]; }
+      if (!title && !text && !img) return { ok: false, err: 'annempty' };
+      const nid = 'A' + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd-HHmmss');
+      let cell = ''; if (img) { const fl = attDir_().createFile(Utilities.newBlob(img.bytes, img.t, 'إعلان-' + nid + '.' + ATT_TYPES[img.t])); cell = 'صورة الإعلان | ' + fl.getId(); }
+      sh.appendRow([nid, new Date(), title, text, cell, ANN_AUD[aud], from ? "'" + from : '', to ? "'" + to : '', 'ظاهر']);
+      return { ok: true, id: nid };
+    }
+    if (b.action === 'ann_set') {
+      const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [], i = ids.indexOf(id); if (i < 0) return { ok: false, err: 'no' };
+      if (b.del === true) { const fid = idOf_(sh.getRange(i + 2, 5).getValue()); if (fid) { try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {} } sh.deleteRow(i + 2); return { ok: true }; }
+      sh.getRange(i + 2, 9).setValue(b.on === true ? 'ظاهر' : 'موقوف'); return { ok: true };
+    }
+    return { ok: false, err: 'bad' };
+  } finally { lock.releaseLock(); }
 }
 
 /* ===== الآيبانات ===== */
