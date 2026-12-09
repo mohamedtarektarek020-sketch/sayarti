@@ -173,12 +173,12 @@ async function load(silent) {
     if (!j.ok) { err(j.err === "pass" ? "كلمة السر غير صحيحة (بعد عدة محاولات خاطئة يُقفل الدخول لمدة 10 دقائق)." : "حدثت مشكلة — يرجى المحاولة مرة أخرى."); ss.del("tq_admin"); return false; }
     LIST = j.list; ROLE = j.role || "admin"; WHO = j.who || ""; DEP = j.dep || ""; DEPTS = j.depts || {}; STAFFN = j.staff || {};
     $("fd").innerHTML = `<option value="">كل الأقسام</option>` + Object.keys(DEPTS).map(k => `<option value="${k}">${esc(DEPTS[k])}</option>`).join(""); $("fd").classList.toggle("hidden", !(ROLE === "admin" || ROLE === "view" || ROLE === "hr" || DEP === "comp")); ss.set("tq_admin", PASS);
-    if (ROLE === "legal" || ROLE === "hr" || (ROLE === "dept" && DEP !== "move" && DEP !== "mgr")) { $("ft").value = "شكوى"; $("ft").disabled = true; }
+    if (ROLE === "legal" || ROLE === "hr" || (ROLE === "dept" && DEP !== "move" && DEP !== "mgr" && DEP !== "comp")) { $("ft").value = "شكوى"; $("ft").disabled = true; }
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
     $("advXl").classList.toggle("hidden", ROLE === "legal" || ROLE === "hr" || ROLE === "dept");
     $("profXl").classList.toggle("hidden", ROLE !== "admin" && ROLE !== "view");
     $("vLogin").classList.add("hidden"); $("vMain").classList.remove("hidden");
-    $("upd").textContent = (ROLE === "dept" ? "📂 " + (DEPTS[DEP] || "") + (WHO ? " (" + WHO + ")" : "") + (DEP === "comp" ? " — كل الشكاوى · " : DEP === "move" ? " — شكاوى القسم وطلبات الحركة · " : DEP === "mgr" ? " — كل ما يخص قسم الحركة · " : " — شكاوى القسم · ") : ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    $("upd").textContent = (ROLE === "dept" ? "📂 " + (DEPTS[DEP] || "") + (WHO ? " (" + WHO + ")" : "") + (DEP === "comp" ? " — كل الشكاوى وتحديث البيانات · " : DEP === "move" ? " — شكاوى القسم وطلبات الحركة · " : DEP === "mgr" ? " — كل ما يخص قسم الحركة · " : " — شكاوى القسم · ") : ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     const sups = [...new Set(LIST.map(r => r.sup).filter(Boolean))].sort();
     const cur = $("fp").value; $("fp").innerHTML = '<option value="">كل المشرفين</option>' + sups.map(s => `<option ${s === cur ? "selected" : ""}>${esc(s)}</option>`).join("");
     render(); return true;
