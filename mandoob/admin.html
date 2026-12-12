@@ -156,7 +156,7 @@ bdi{unicode-bidi:isolate}
       <div class="annf">
         <div class="wide"><label for="anT">العنوان (اختياري)</label><input id="anT" maxlength="120" placeholder="مثال: سلامتك تهمنا"></div>
         <div class="wide"><label for="anX">نص الإعلان (اختياري لو فيه صورة)</label><textarea id="anX" maxlength="1500" placeholder="اكتب الإعلان هنا"></textarea></div>
-        <div class="wide"><label for="anI">صورة (اختياري)</label><input id="anI" type="file" accept="image/jpeg,image/png,image/webp"><img id="anPv" class="annprev hidden" alt="معاينة الصورة"></div>
+        <div class="wide"><label for="anI">صورة أو فيديو قصير (اختياري — الفيديو لحد 20 ميجا)</label><input id="anI" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"><img id="anPv" class="annprev hidden" alt="معاينة الصورة"><video id="anVv" class="annprev hidden" controls muted playsinline></video></div>
         <div><label for="anA">يظهر لـ</label><select id="anA"><option value="all">كل المناديب</option><option value="k">مناديب كيتا بس</option><option value="h">مناديب هنقرستيشن بس</option></select></div>
         <div><label for="anF">يبدأ من (اختياري)</label><input id="anF" type="date"></div>
         <div><label for="anE">ينتهي في (فاضي = لحد ما توقفه)</label><input id="anE" type="date"></div>
@@ -311,33 +311,37 @@ $("goBtn").onclick = () => { PASS = $("pass").value; err(""); load(); };
 $("pass").addEventListener("keydown", e => { if (e.key === "Enter") $("goBtn").click(); });
 $("refBtn").onclick = () => load();
 /* ===== الإعلانات (الإدارة بس) ===== */
-let ANIMG = null; const ANPIC = {};
+let ANIMG = null, ANVID = null; const ANPIC = {};
 const AUDN = { all: "كل المناديب", k: "كيتا", h: "هنقرستيشن" };
 $("annBtn").onclick = () => { const p = $("annP"), h = !p.classList.contains("hidden"); p.classList.toggle("hidden", h); if (!h) { annList(); p.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 // الصورة بتتصغّر لعرض 1080 بكسل (JPEG) قبل الرفع علشان تفتح بسرعة عند المندوب
-$("anI").onchange = () => { const f = $("anI").files[0]; ANIMG = null; $("anPv").classList.add("hidden"); if (!f) return;
+$("anI").onchange = () => { const f = $("anI").files[0]; ANIMG = null; ANVID = null; $("anPv").classList.add("hidden"); $("anVv").classList.add("hidden"); $("anVv").removeAttribute("src"); if (!f) return;
+  if (/^video\//.test(f.type)) { // الفيديو بيترفع زي ما هو (من غير ضغط)
+    if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) { toast("نوع الفيديو مش مدعوم — استخدم MP4"); $("anI").value = ""; return; }
+    if (f.size > 20 * 1024 * 1024) { toast("الفيديو أكبر من 20 ميجا — صغّره الأول"); $("anI").value = ""; return; }
+    const fv = new FileReader(); fv.onload = () => { ANVID = { t: f.type, d: String(fv.result).split(",")[1] }; $("anVv").src = URL.createObjectURL(f); $("anVv").classList.remove("hidden"); }; fv.readAsDataURL(f); return; }
   const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const W = Math.min(1080, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth), c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); const u = c.toDataURL("image/jpeg", 0.85);
     ANIMG = { t: "image/jpeg", d: u.split(",")[1] }; $("anPv").src = u; $("anPv").classList.remove("hidden"); }; im.onerror = () => toast("الملف ده مش صورة"); im.src = fr.result; }; fr.readAsDataURL(f); };
 $("anGo").onclick = async () => {
   const b = $("anGo"), e = $("anErr"); e.style.display = "none";
   const body = { action: "ann_save", title: $("anT").value.trim(), text: $("anX").value.trim(), aud: $("anA").value, from: $("anF").value, to: $("anE").value };
-  if (ANIMG) body.img = ANIMG;
-  if (!body.title && !body.text && !body.img) { e.textContent = "اكتب نص الإعلان أو اختار صورة"; e.style.display = "block"; return; }
+  if (ANIMG) body.img = ANIMG; if (ANVID) body.vid = ANVID;
+  if (!body.title && !body.text && !body.img && !body.vid) { e.textContent = "اكتب نص الإعلان أو اختار صورة"; e.style.display = "block"; return; }
   if (body.from && body.to && body.to < body.from) { e.textContent = "تاريخ النهاية قبل تاريخ البداية"; e.style.display = "block"; return; }
   b.disabled = true; b.innerHTML = '<span class="spin"></span>';
   try { const j = await call(body); if (!j.ok) throw j.err;
-    ["anT", "anX", "anF", "anE", "anI"].forEach(id => $(id).value = ""); $("anA").value = "all"; ANIMG = null; $("anPv").classList.add("hidden"); toast("✅ اتنشر الإعلان"); annList();
-  } catch (x) { e.textContent = x === "attsize" ? "الصورة كبيرة — جرّب صورة أصغر" : x === "atttype" ? "نوع الصورة مش مدعوم (JPG / PNG)" : "حصلت مشكلة، حاول تاني"; e.style.display = "block"; }
+    ["anT", "anX", "anF", "anE", "anI"].forEach(id => $(id).value = ""); $("anA").value = "all"; ANIMG = null; ANVID = null; $("anPv").classList.add("hidden"); $("anVv").classList.add("hidden"); toast("✅ اتنشر الإعلان"); annList();
+  } catch (x) { e.textContent = x === "attsize" ? "الصورة كبيرة — جرّب صورة أصغر" : x === "vidsize" ? "الفيديو أكبر من 20 ميجا" : x === "vidtype" ? "نوع الفيديو مش مدعوم — استخدم MP4" : x === "atttype" ? "نوع الصورة مش مدعوم (JPG / PNG)" : "حصلت مشكلة، حاول تاني"; e.style.display = "block"; }
   b.disabled = false; b.textContent = "نشر الإعلان";
 };
 async function annList() {
   const L = $("anL"); L.innerHTML = '<div class="hint">جاري التحميل…</div>';
   try { const j = await call({ action: "ann_list" }); if (!j.ok) throw 0;
     if (!j.list.length) { L.innerHTML = '<div class="hint">مفيش إعلانات لسه.</div>'; return; }
-    L.innerHTML = j.list.map(a => `<div class="anni" data-id="${esc(a.id)}"><div class="th">${a.img ? `<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span>` : "📢"}</div><div class="bd">
+    L.innerHTML = j.list.map(a => `<div class="anni" data-id="${esc(a.id)}"><div class="th">${a.img ? `<span class="spin" style="border-color:var(--line);border-top-color:var(--accent)"></span>` : a.vid ? "🎬" : "📢"}</div><div class="bd">
       ${a.title ? `<b>${esc(a.title)}</b><br>` : ""}${a.text ? esc(a.text).replace(/\n/g, "<br>") : ""}
-      <div class="mt">${esc(a.id)} · ${esc(a.at)} · يظهر لـ: ${esc(AUDN[a.aud] || "")}${a.from ? " · من " + esc(a.from) : ""}${a.to ? " · لحد " + esc(a.to) : " · لحد ما توقفه"}</div>
+      <div class="mt">${esc(a.id)} · ${esc(a.at)} · ${a.vid ? "🎬 فيديو · " : ""}يظهر لـ: ${esc(AUDN[a.aud] || "")}${a.from ? " · من " + esc(a.from) : ""}${a.to ? " · لحد " + esc(a.to) : " · لحد ما توقفه"}</div>
       <div class="${a.live ? "on" : "off"}">${a.live ? "● ظاهر للمناديب دلوقتي" : a.st === "موقوف" ? "● موقوف" : "● مش ظاهر (خارج المدة)"}</div>
       <div class="ac"><button class="ghost" type="button" data-on="${a.st === "موقوف" ? 1 : 0}">${a.st === "موقوف" ? "▶ إظهار" : "⏸ إيقاف"}</button><button class="ghost" type="button" data-del>🗑 حذف</button></div></div></div>`).join("");
     j.list.filter(a => a.img).forEach(async a => { const th = L.querySelector(`[data-id="${a.id}"] .th`);

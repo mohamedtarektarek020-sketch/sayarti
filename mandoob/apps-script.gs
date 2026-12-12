@@ -436,11 +436,13 @@ function annSh_() { const ss = ss_(); let sh = ss.getSheetByName(ANN_SHEET);
 const annRows_ = () => { const sh = annSh_(); return sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ANN_HEAD.length).getValues() : []; };
 const annAud_ = v => Object.keys(ANN_AUD).find(k => ANN_AUD[k] === String(v)) || 'all';
 const annLive_ = r => { const d = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd'), f = ymd_(r[6]), t = ymd_(r[7]); return !!r[0] && String(r[8]) === 'ظاهر' && (!f || f <= d) && (!t || t >= d); };
+const annVid_ = v => /^فيديو/.test(String(v || '')) && !!idOf_(v);   // الإعلان فيديو قصير مش صورة
+const ANN_VT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }, ANN_VBYTES = 20 * 1024 * 1024;
 const annOk_ = (iq, tok) => !notSp_(iq) && /^[12]\d{9}$/.test(iq) && /^[0-9a-f]{32}$/.test(tok || '');
 // الإعلانات الظاهرة دلوقتي للمندوب (الأحدث فوق) — التصفية حسب المنصة بتحصل في صفحة المندوب
 function annFor_(iq, tok) {
   if (!annOk_(iq, tok)) return { ok: false, err: 'iq' };
-  return { ok: true, list: annRows_().filter(annLive_).map(r => ({ id: String(r[0]), at: ymd_(r[1]), title: String(r[2] || ''), text: String(r[3] || ''), img: !!idOf_(r[4]), aud: annAud_(r[5]) })).reverse() };
+  return { ok: true, list: annRows_().filter(annLive_).map(r => ({ id: String(r[0]), at: ymd_(r[1]), title: String(r[2] || ''), text: String(r[3] || ''), img: !!idOf_(r[4]) && !annVid_(r[4]), vid: annVid_(r[4]), aud: annAud_(r[5]) })).reverse() };
 }
 function annImg_(iq, tok, id) {
   if (!annOk_(iq, tok)) return { ok: false, err: 'iq' };
@@ -452,7 +454,7 @@ function annImg_(iq, tok, id) {
 }
 function annAdmin_(b) {
   if (b.action === 'ann_list') return { ok: true, list: annRows_().filter(r => r[0]).map(r => ({ id: String(r[0]), at: r[1] ? Utilities.formatDate(new Date(r[1]), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm') : '', title: String(r[2] || ''), text: String(r[3] || ''),
-    img: !!idOf_(r[4]), aud: annAud_(r[5]), from: ymd_(r[6]), to: ymd_(r[7]), st: String(r[8] || ''), live: annLive_(r) })).reverse() };
+    img: !!idOf_(r[4]) && !annVid_(r[4]), vid: annVid_(r[4]), aud: annAud_(r[5]), from: ymd_(r[6]), to: ymd_(r[7]), st: String(r[8] || ''), live: annLive_(r) })).reverse() };
   const id = clean_(b.id, 20);
   if (b.action === 'ann_pic') { const r = annRows_().find(x => String(x[0]) === id), fid = r && idOf_(r[4]); if (!fid) return { ok: false, err: 'no' };
     const bl = DriveApp.getFileById(fid).getBlob(); return { ok: true, t: bl.getContentType(), d: Utilities.base64Encode(bl.getBytes()) }; }
@@ -464,9 +466,12 @@ function annAdmin_(b) {
       const from = dateOk_(b.from) ? String(b.from) : '', to = dateOk_(b.to) ? String(b.to) : '';
       if (from && to && to < from) return { ok: false, err: 'anndates' };
       let img = null; if (b.img) { const c = attCheck_([{ n: 'إعلان', t: b.img.t, d: b.img.d }]); if (!c.ok) return c; if (c.list[0].t === 'application/pdf') return { ok: false, err: 'atttype' }; img = c.list[0]; }
-      if (!title && !text && !img) return { ok: false, err: 'annempty' };
+      let vid = null; if (b.vid) { const t = String(b.vid.t || ''); if (!ANN_VT[t]) return { ok: false, err: 'vidtype' }; let by; try { by = Utilities.base64Decode(String(b.vid.d || '')); } catch (x) { return { ok: false, err: 'vidtype' }; }
+        if (!by.length || by.length > ANN_VBYTES) return { ok: false, err: 'vidsize' }; vid = { t, bytes: by }; }
+      if (!title && !text && !img && !vid) return { ok: false, err: 'annempty' };
       const nid = 'A' + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyMMdd-HHmmss');
       let cell = ''; if (img) { const fl = attDir_().createFile(Utilities.newBlob(img.bytes, img.t, 'إعلان-' + nid + '.' + ATT_TYPES[img.t])); cell = 'صورة الإعلان | ' + fl.getId(); }
+      if (vid) { const fl = attDir_().createFile(Utilities.newBlob(vid.bytes, vid.t, 'إعلان-' + nid + '.' + ANN_VT[vid.t])); cell = 'فيديو الإعلان | ' + fl.getId(); }
       sh.appendRow([nid, new Date(), title, text, cell, ANN_AUD[aud], from ? "'" + from : '', to ? "'" + to : '', 'ظاهر']);
       return { ok: true, id: nid };
     }

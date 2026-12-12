@@ -92,6 +92,9 @@ button{font:inherit;cursor:pointer}
 .ann .annimg{display:flex;align-items:center;justify-content:center;width:100%;min-height:140px;padding:0;border:0;background:var(--accent-soft)}
 .ann .annimg img{display:block;width:100%;height:auto}
 .ann .annimg .spin{border-color:var(--line);border-top-color:var(--accent)}
+.ann .annvid{display:flex;align-items:center;justify-content:center;min-height:200px;background:#000}
+.ann .annvid video{display:block;width:100%;height:auto;max-height:70vh;background:#000}
+.ann .annvid .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}
 .ann .anntx{padding:12px 14px;line-height:1.8;font-size:15px}
 .ann .anntx b{display:block;font-size:16.5px;font-weight:800}
 .ann .anntx p{margin:4px 0 0;white-space:normal}
@@ -909,18 +912,29 @@ async function loadAnn() {
   try { const j = await (await fetch(API + "?action=ann&iq=" + IQ + "&tok=" + TOK)).json(); if (!j.ok) return;
     const ps = (ME && ME.acc || []).map(x => String(x.p || "")).join(" ");
     const L = (j.list || []).filter(a => a.aud === "all" || (a.aud === "k" ? /كيت|keeta/i : /هنقر|hunger/i).test(ps)); if (!L.length) return;
-    const card = a => `<article class="ann"><div class="annin"><span class="annbadge"><i></i>📢 ${T("annHd")}</span>${a.img ? `<button type="button" class="annimg" data-annimg="${esc(a.id)}" aria-label="${esc(a.title || "📢")}"><span class="spin"></span></button>` : ""}${a.title || a.text ? `<div class="anntx">${a.img ? "" : `<div style="height:30px"></div>`}${a.title ? `<b>${esc(a.title)}</b>` : ""}${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}</div>` : ""}</div></article>`;
+    const card = a => `<article class="ann"><div class="annin"><span class="annbadge"><i></i>📢 ${T("annHd")}</span>${a.img ? `<button type="button" class="annimg" data-annimg="${esc(a.id)}" aria-label="${esc(a.title || "📢")}"><span class="spin"></span></button>` : ""}${a.vid ? `<div class="annvid" data-annvid="${esc(a.id)}"><span class="spin"></span></div>` : ""}${a.title || a.text ? `<div class="anntx">${a.img || a.vid ? "" : `<div style="height:30px"></div>`}${a.title ? `<b>${esc(a.title)}</b>` : ""}${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}</div>` : ""}</div></article>`;
     box.innerHTML = L.map(card).join(""); box.classList.remove("hidden");
     // على الشاشات الكبيرة: إعلان واحد = جنب الخدمات (والاتنين في النص)، أكتر من إعلان = بالتبادل يمين وشمال
     const one = L.length === 1, R = one ? [] : L.filter((x, i) => i % 2 === 0), Lf = one ? L : L.filter((x, i) => i % 2 === 1);
     [["r", R], ["l", Lf]].forEach(([k, arr]) => { if (!arr.length) return; const s = document.createElement("aside"); s.className = "annrail " + k; s.setAttribute("aria-label", "إعلانات"); s.innerHTML = arr.map(card).join(""); document.body.appendChild(s); });
     document.body.classList.add("hasrail"); document.body.classList.toggle("rail1", one); placeRails();
     document.querySelectorAll("[data-annimg]").forEach(b => annImg(b));
+    document.querySelectorAll("[data-annvid]").forEach(b => annVid(b));
   } catch (e) {}
 }
 // الإعلانات الجانبية بتبدأ على نفس مستوى كارت بيانات المندوب
 function placeRails() { const h = $("vHome"); if (!h || h.classList.contains("hidden")) return; document.documentElement.style.setProperty("--railTop", Math.round(h.getBoundingClientRect().top + window.scrollY) + "px"); }
 window.addEventListener("resize", placeRails);
+// فيديو الإعلان: بيتحمّل مرة واحدة ويشتغل صامت ومتكرر، والمندوب يقدر يشغّل الصوت من أزرار الفيديو
+const ANNVID = {};
+async function annVid(box) {
+  const id = box.dataset.annvid;
+  try { if (!ANNVID[id]) { ANNP[id] = ANNP[id] || fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id)).then(r => r.json()); const j = await ANNP[id]; if (!j.ok) { delete ANNP[id]; throw 0; }
+      const bin = atob(j.d), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ANNVID[id] = URL.createObjectURL(new Blob([u], { type: j.t })); }
+    box.innerHTML = `<video src="${ANNVID[id]}" controls playsinline muted autoplay loop preload="auto"></video>`;
+    const v = box.querySelector("video"); v.play().catch(() => {});
+  } catch (e) { const a = box.closest(".ann"); if (a && !a.querySelector(".anntx")) a.remove(); else box.remove(); }
+}
 async function annImg(btn) {
   const id = btn.dataset.annimg;
   try { const a0 = btn.closest(".ann"); if (!ANNIMG[id]) { ANNP[id] = ANNP[id] || fetch(API + "?action=ann_img&iq=" + IQ + "&tok=" + TOK + "&id=" + encodeURIComponent(id)).then(r => r.json()); const j = await ANNP[id]; if (!j.ok) { delete ANNP[id]; throw 0; } ANNIMG[id] = "data:" + j.t + ";base64," + j.d; }
