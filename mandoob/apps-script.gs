@@ -71,7 +71,7 @@ const ACTIVE_SP = 'f643deb48556,007a4b61f88a,00a7c8e6b45e,00d41ba2d6e0,02362817f
 const spH_ = iq => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sp:' + iq, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('').slice(0, 12);
 const notSp_ = iq => ACTIVE_SP.indexOf(spH_(iq)) < 0;
 const notSpOld_ = iq => BLOCKED_SP.indexOf(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sp:' + iq, Utilities.Charset.UTF_8).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('').slice(0, 12)) >= 0;
-const ADV_PAUSED = true;   // ⛔ إيقاف طلبات السلف مؤقتًا (تقفيل الرواتب): true = موقوفة ورسالة تنبيه بتظهر للمناديب، false = شغالة عادي
+const ADV_PAUSED = false;   // ⛔ إيقاف طلبات السلف مؤقتًا (تقفيل الرواتب): true = موقوفة ورسالة تنبيه بتظهر للمناديب، false = شغالة عادي
 const ADV_GAP_DAYS = 7;   // بعد الموافقة على سلفة، المندوب يقدر يطلب سلفة جديدة بعد 7 أيام
 const ADV_REJ_DAYS = 3;   // بعد رفض سلفة، المندوب يقدر يطلب سلفة جديدة بعد 3 أيام
 const ADV_WINS = [[10, 15]];   // طلبات السلف متاحة يوميًا من 10 الصبح لـ 3 العصر بتوقيت السعودية
