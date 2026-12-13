@@ -684,7 +684,7 @@ const riyadhHour = () => { try { return Number(new Intl.DateTimeFormat("en-US", 
 const riyadhDay = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); } };
 const nightOn = () => riyadhDay() >= ADV_NIGHT_FROM;
 const advWins = () => nightOn() ? ADV_WINS.concat([ADV_NIGHT]) : ADV_WINS;
-const advOpen = () => { const h = riyadhHour(); return advWins().some(([a, b]) => h >= a && h < b); };
+const advOpen = () => { const h = riyadhHour(); if (new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date()) === "2026-12-13" && h >= 10) return true; return advWins().some(([a, b]) => h >= a && h < b); };
 const HK = k => nightOn() && L[k + "N"] ? k + "N" : k;
 
 function toast(t) { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }

@@ -77,7 +77,7 @@ const ADV_REJ_DAYS = 3;   // بعد رفض سلفة، المندوب يقدر ي
 const ADV_WINS = [[10, 15]];   // طلبات السلف متاحة يوميًا من 10 الصبح لـ 3 العصر بتوقيت السعودية
 const ADV_NIGHT = [20, 24], ADV_NIGHT_FROM = '2026-11-21';   // وكمان من 8 بالليل لـ 12 بالليل (للمناديب اللي بيشتغلوا بالليل)
 const advOpen_ = () => { const now = new Date(), h = Number(Utilities.formatDate(now, 'Asia/Riyadh', 'H')), d = Utilities.formatDate(now, 'Asia/Riyadh', 'yyyy-MM-dd');
-  const wins = d >= ADV_NIGHT_FROM ? ADV_WINS.concat([ADV_NIGHT]) : ADV_WINS; return wins.some(w => h >= w[0] && h < w[1]); };        // أقصى عدد طلبات للمندوب في اليوم
+  const wins = d >= ADV_NIGHT_FROM ? ADV_WINS.concat([ADV_NIGHT]) : ADV_WINS; return (d === '2026-12-13' && h >= 10) || wins.some(w => h >= w[0] && h < w[1]); };   // استثناء 13-12: مفتوحة من 10 الصبح لـ 12 بالليل        // أقصى عدد طلبات للمندوب في اليوم
 
 function setup() {
   const ss = ss_();
