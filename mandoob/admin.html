@@ -135,6 +135,7 @@ bdi{unicode-bidi:isolate}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:-46px}
 .bar .card{flex:1 1 100%}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:50;font-weight:700;max-width:calc(100% - 32px)}
+body.adsOnly #vMain>:not(.annp):not(:first-child),body.adsOnly #xlBtn,body.adsOnly #advXl,body.adsOnly #profXl,body.adsOnly #kp,body.adsOnly #annBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -205,9 +206,9 @@ async function load(silent) {
     if (ROLE === "sup") { $("ft").value = "سلفة"; $("ft").disabled = true; }
     $("advXl").classList.toggle("hidden", ROLE === "legal" || ROLE === "hr" || ROLE === "dept");
     $("profXl").classList.toggle("hidden", ROLE !== "admin" && ROLE !== "view");
-    $("annBtn").classList.toggle("hidden", ROLE !== "admin"); if (ROLE !== "admin") $("annP").classList.add("hidden");
+    $("annBtn").classList.toggle("hidden", ROLE !== "admin"); document.body.classList.toggle("adsOnly", ROLE === "ads"); if (ROLE === "ads") { $("annP").classList.remove("hidden"); annList(); } else if (ROLE !== "admin") $("annP").classList.add("hidden");
     $("vLogin").classList.add("hidden"); $("vMain").classList.remove("hidden");
-    $("upd").textContent = (ROLE === "dept" ? "📂 " + (DEPTS[DEP] || "") + (WHO ? " (" + WHO + ")" : "") + (DEP === "comp" ? " — كل الشكاوى وتحديث البيانات · " : DEP === "move" ? " — شكاوى القسم وطلبات الحركة · " : DEP === "mgr" ? " — كل ما يخص قسم الحركة · " : " — شكاوى القسم · ") : ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    $("upd").textContent = (ROLE === "dept" ? "📂 " + (DEPTS[DEP] || "") + (WHO ? " (" + WHO + ")" : "") + (DEP === "comp" ? " — كل الشكاوى وتحديث البيانات · " : DEP === "move" ? " — شكاوى القسم وطلبات الحركة · " : DEP === "mgr" ? " — كل ما يخص قسم الحركة · " : " — شكاوى القسم · ") : ROLE === "view" ? "👁️ عرض فقط · " : ROLE === "legal" ? "⚖️ الشؤون القانونية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "hr" ? "🧑‍💼 الموارد البشرية" + (WHO ? " (" + WHO + ")" : "") + " — الشكاوى فقط · " : ROLE === "ads" ? "📢 الدعاية والإعلان — الإعلانات فقط · " : ROLE === "sup" ? "👀 المشرفون — السلف وقرار الإدارة (عرض فقط) · " : "") + "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     const sups = [...new Set(LIST.map(r => r.sup).filter(Boolean))].sort();
     const cur = $("fp").value; $("fp").innerHTML = '<option value="">كل المشرفين</option>' + sups.map(s => `<option ${s === cur ? "selected" : ""}>${esc(s)}</option>`).join("");
     render(); return true;
@@ -371,7 +372,7 @@ $("profXl").onclick = async () => {
   } catch (x) { toast("تعذّر التنزيل — يرجى المحاولة مرة أخرى"); }
   finally { b.disabled = false; b.textContent = lbl; }
 };
-$("outBtn").onclick = () => { ss.del("tq_admin"); PASS = ""; LIST = []; ROLE = "admin"; $("ft").disabled = false; $("ft").value = ""; $("pass").value = ""; $("vMain").classList.add("hidden"); $("vLogin").classList.remove("hidden"); };
+$("outBtn").onclick = () => { document.body.classList.remove("adsOnly"); ss.del("tq_admin"); PASS = ""; LIST = []; ROLE = "admin"; $("ft").disabled = false; $("ft").value = ""; $("pass").value = ""; $("vMain").classList.add("hidden"); $("vLogin").classList.remove("hidden"); };
 /* أدوات الإكسيل: فصل الآيبان، تاريخ حقيقي، ترتيب من الأقدم للأحدث، فلتر */
 const ibOf = d => { const m = String(d || "").match(/الآيبان:\s*([A-Z0-9 ]+?)\s*\(([^)]*)\)/); return m ? [m[1].replace(/\s+/g, ""), m[2]] : ["", ""]; };
 const detOf = d => String(d || "").replace(/\n?الآيبان:[^\n]*/, "").trim();

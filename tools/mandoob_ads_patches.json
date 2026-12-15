@@ -1,0 +1,39 @@
+{
+ "gs": [
+  {
+   "o": "  if (SUP_PASS.length >= 8 && String(pass) === SUP_PASS) return 'sup';",
+   "n": "  if (SUP_PASS.length >= 8 && String(pass) === SUP_PASS) return 'sup';\n  { const ap = adsPass_(); if (ap.length >= 8 && String(pass) === ap) return 'ads'; }   // مسؤول الدعاية والإعلان: الإعلانات بس"
+  },
+  {
+   "o": "function adminOk_(pass) {",
+   "n": "// كلمة سر مسؤول الدعاية والإعلان: من إعدادات المشروع ← خصائص النص البرمجي (Script properties) باسم ADS_PASS — 8 حروف أو أكتر\nconst adsPass_ = () => String(PropertiesService.getScriptProperties().getProperty('ADS_PASS') || '');\nfunction adminOk_(pass) {"
+  },
+  {
+   "o": "const canSee_ = (role, dep, r) => role === 'admin'",
+   "n": "const canSee_ = (role, dep, r) => role === 'ads' ? false : role === 'admin'"
+  },
+  {
+   "o": "return json_(role === 'admin' ? annAdmin_(b) : { ok: false, err: 'role' });   // الإعلانات: الإدارة بس",
+   "n": "return json_(role === 'admin' || role === 'ads' ? annAdmin_(b) : { ok: false, err: 'role' });   // الإعلانات: الإدارة ومسؤول الدعاية والإعلان"
+  }
+ ],
+ "admin": [
+  {
+   "o": "$(\"annBtn\").classList.toggle(\"hidden\", ROLE !== \"admin\"); if (ROLE !== \"admin\") $(\"annP\").classList.add(\"hidden\");",
+   "n": "$(\"annBtn\").classList.toggle(\"hidden\", ROLE !== \"admin\"); document.body.classList.toggle(\"adsOnly\", ROLE === \"ads\"); if (ROLE === \"ads\") { $(\"annP\").classList.remove(\"hidden\"); annList(); } else if (ROLE !== \"admin\") $(\"annP\").classList.add(\"hidden\");"
+  },
+  {
+   "o": ": ROLE === \"sup\" ? \"👀",
+   "n": ": ROLE === \"ads\" ? \"📢 الدعاية والإعلان — الإعلانات فقط · \" : ROLE === \"sup\" ? \"👀"
+  },
+  {
+   "o": "$(\"outBtn\").onclick = () => { ss.del(\"tq_admin\");",
+   "n": "$(\"outBtn\").onclick = () => { document.body.classList.remove(\"adsOnly\"); ss.del(\"tq_admin\");"
+  },
+  {
+   "o": "</style>",
+   "n": "body.adsOnly #vMain>:not(.annp):not(:first-child),body.adsOnly #xlBtn,body.adsOnly #advXl,body.adsOnly #profXl,body.adsOnly #kp,body.adsOnly #annBtn{display:none!important}\n</style>",
+   "first": true
+  }
+ ]
+}

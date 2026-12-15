@@ -39,7 +39,7 @@ function deptMail_(dep, subj, body, only) {
 const deptOf_ = r => DEPTS[String(r[24] || '')] ? String(r[24]) : 'comp';
 // مين يشوف الطلب: الإدارة الكل، المشرفين السلف، الموارد البشرية كل الشكاوى، والأقسام شكاوى قسمهم (وقسم الشكاوى كل الشكاوى)
 const MOV_KINDS = ['فتح شريحة بنزين جديدة', 'بدل فاقد للشريحة', 'إيجار سيارة', 'تسليم سيارة', 'زيادة ليمت الشريحة'];   // طلبات الحركة: بتروح لقسم الحركة بس
-const canSee_ = (role, dep, r) => role === 'admin' || role === 'view' ? true : r[2] === 'طلب حركة' ? role === 'dept' && (dep === 'move' || dep === 'mgr') : role === 'dept' && dep === 'mgr' && r[2] === 'شكوى' && (deptOf_(r) === 'move' || deptOf_(r) === 'mgr') ? true : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : role === 'dept' && dep === 'comp' && (r[2] === 'تحديث بيانات' || r[2] === 'آيبان') ? true : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);   // قسم الشكاوى (فارس) كمان بيطّلع ويرد على تحديث البيانات
+const canSee_ = (role, dep, r) => role === 'ads' ? false : role === 'admin' || role === 'view' ? true : r[2] === 'طلب حركة' ? role === 'dept' && (dep === 'move' || dep === 'mgr') : role === 'dept' && dep === 'mgr' && r[2] === 'شكوى' && (deptOf_(r) === 'move' || deptOf_(r) === 'mgr') ? true : role === 'sup' ? r[2] === 'سلفة' : role === 'hr' ? r[2] === 'شكوى' : role === 'dept' && dep === 'comp' && (r[2] === 'تحديث بيانات' || r[2] === 'آيبان') ? true : r[2] === 'شكوى' && (dep === 'comp' || deptOf_(r) === dep);   // قسم الشكاوى (فارس) كمان بيطّلع ويرد على تحديث البيانات
 const HR_USERS = {};     // الموارد البشرية: كلمة سر لكل موظف { 'كلمة السر': 'الاسم' } (8 حروف أو أكتر) — بيشوفوا الشكاوى بس ويردّوا عليها، والمندوب بيشوف «الموارد البشرية»
 const SUP_PASS = '';     // كلمة سر المشرفين: بيشوفوا طلبات السلف وقرار الإدارة فيها بس (عرض فقط) — 8 حروف أو أكتر
 // مرفقات الطلبات (صور / PDF): بتتحفظ في فولدر خاص على Google Drive، ومحدش بيفتحها غير اللي ليه صلاحية من صفحة الإدارة
@@ -116,7 +116,7 @@ function doPost(e) {
     if (b.action === 'admin_update' && role !== 'admin' && role !== 'legal' && role !== 'hr' && role !== 'dept') return json_({ ok: false, err: 'role' });
     const st = role === 'dept' ? STAFF[String(b.pass)] : null, dep = st ? String(st[1]) : role === 'legal' ? 'legal' : '';
     const who = st ? String(st[0]) : role === 'legal' && Object.prototype.hasOwnProperty.call(LEGAL_USERS, String(b.pass)) ? String(LEGAL_USERS[String(b.pass)]) : role === 'hr' ? String(HR_USERS[String(b.pass)]) : '';
-    if (/^ann_/.test(String(b.action))) return json_(role === 'admin' ? annAdmin_(b) : { ok: false, err: 'role' });   // الإعلانات: الإدارة بس
+    if (/^ann_/.test(String(b.action))) return json_(role === 'admin' || role === 'ads' ? annAdmin_(b) : { ok: false, err: 'role' });   // الإعلانات: الإدارة ومسؤول الدعاية والإعلان
     if (b.action === 'admin_list') { const o = adminList_(role, dep); o.role = role; o.who = who; o.dep = dep; o.depts = DEPTS; if (role === 'admin' || role === 'view' || dep === 'comp' || dep === 'mgr') { o.staff = {}; Object.values(STAFF).forEach(s => { if (s && DEPTS[s[1]]) (o.staff[s[1]] = o.staff[s[1]] || []).push(String(s[0])); }); } return json_(o); }
     if (b.action === 'admin_file') return json_(adminFile_(String(b.id || ''), role, dep));
     if (b.action === 'admin_profiles') return json_(role === 'admin' || role === 'view' ? profiles_() : { ok: false, err: 'role' });
@@ -233,6 +233,8 @@ function status_(iq, tok) {
 }
 
 /* ===== صفحة الإدارة ===== */
+// كلمة سر مسؤول الدعاية والإعلان: من إعدادات المشروع ← خصائص النص البرمجي (Script properties) باسم ADS_PASS — 8 حروف أو أكتر
+const adsPass_ = () => String(PropertiesService.getScriptProperties().getProperty('ADS_PASS') || '');
 function adminOk_(pass) {
   const c = CacheService.getScriptCache(), k = 'fails';
   const fails = Number(c.get(k) || 0);
@@ -244,6 +246,7 @@ function adminOk_(pass) {
   if (String(pass).length >= 8 && Object.prototype.hasOwnProperty.call(HR_USERS, String(pass))) return 'hr';
   if (String(pass).length >= 8 && Object.prototype.hasOwnProperty.call(STAFF, String(pass)) && DEPTS[STAFF[String(pass)][1]]) return 'dept';
   if (SUP_PASS.length >= 8 && String(pass) === SUP_PASS) return 'sup';
+  { const ap = adsPass_(); if (ap.length >= 8 && String(pass) === ap) return 'ads'; }   // مسؤول الدعاية والإعلان: الإعلانات بس
   c.put(k, String(fails + 1), 600); return false;
 }
 // ردود المندوب: كل سطر «yyyy-MM-dd HH:mm — النص» (والترجمة بعد 🌐 للإدارة بس)
