@@ -531,7 +531,7 @@ const L = {
   e_uphone: ["أدخل رقم جوال سعوديًا صحيحًا (05xxxxxxxx).", "Enter a valid Saudi mobile number (05xxxxxxxx).", "সঠিক সৌদি মোবাইল নম্বর দিন (05xxxxxxxx)।"],
   e_uphone2: ["رقم الجوال الإضافي غير صحيح — اكتبه مع مفتاح الدولة (مثال: 967xxxxxxxxx).", "The additional number is not valid — write it with the country code (e.g. 967xxxxxxxxx).", "অতিরিক্ত নম্বরটি সঠিক নয় — দেশের কোডসহ লিখুন।"],
   "جديد": ["جديد", "New", "নতুন"], "تحت المراجعة": ["تحت المراجعة", "Under review", "পর্যালোচনাধীন"], "تمت الموافقة": ["تمت الموافقة", "Approved", "অনুমোদিত"],
-  "مرفوض": ["مرفوض", "Rejected", "প্রত্যাখ্যাত"], "تم الحل": ["تم الحل", "Resolved", "সমাধান হয়েছে"],
+  "مرفوض": ["مرفوض", "Rejected", "প্রত্যাখ্যাত"], "تم الحل": ["تم الحل", "Resolved", "সমাধান হয়েছে"], "تم الإغلاق": ["تم الإغلاق", "Closed", "বন্ধ করা হয়েছে"],
   repBtn: ["✍️ الرد على الإدارة", "✍️ Reply to management", "✍️ ম্যানেজমেন্টকে উত্তর দিন"],
   repAllowed: ["يمكنك الرد على هذا الطلب.", "You can reply to this request.", "আপনি এই আবেদনের উত্তর দিতে পারেন।"],
   repMine: ["ردك", "Your reply", "আপনার উত্তর"],
@@ -902,7 +902,7 @@ const ibBank = v => { const x = ibClean(v); return /^SA\d{4}/.test(x) ? (BANKS[x
 const ibFmt = x => x.replace(/(.{4})/g, "$1 ").trim();
 $("aIban").addEventListener("input", () => { err("aErr", ""); const x = ibClean($("aIban").value); $("ibBank").textContent = x.length >= 6 ? (ibBank(x) + (x.length === 24 ? (ibOk(x) ? T("ibGood") : T("ibBad")) : "")) : ""; });
 
-const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
+const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "تم الإغلاق": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
 /* مرفقات رد الإدارة: بتتفتح جوه الصفحة بعد التأكد من الإقامة ورمز التحقق */
 const rattHtml = r => r.ratt && r.ratt.length ? `<div class="ratt">${T("rattL")}: ${r.ratt.map(a => `<button type="button" data-mf="${esc(a.id)}" title="${esc(a.n)}">${/\.pdf$/i.test(a.n) ? "📄" : "🖼️"} ${esc(a.n)}</button>`).join("")}</div>` : "";
 // الإعلانات: بتظهر فوق في الصفحة الرئيسية (الأحدث فوق)، والصورة بتكبر لما المندوب يدوس عليها

@@ -169,7 +169,7 @@ body.adsOnly #vMain>:not(.annp):not(:first-child),body.adsOnly #xlBtn,body.adsOn
     <div class="flt">
       <input id="fq" type="search" placeholder="بحث بالاسم أو الإقامة أو رقم الطلب">
       <select id="ft" aria-label="النوع"><option value="">كل الأنواع</option><option>سلفة</option><option>شكوى</option><option>طلب حركة</option><option>تحديث بيانات</option></select>
-      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option value="dnew">💬 فيها رد جديد من المندوب</option><option value="refwait">⏳ محالة ولم يرد القسم بعد</option><option value="refdone">✅ محالة وتم رد القسم</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>مطلوب تعديل</option></select>
+      <select id="fs" aria-label="الحالة"><option value="open">المفتوحة (جديدة + قيد المراجعة)</option><option value="">كل الحالات</option><option value="dnew">💬 فيها رد جديد من المندوب</option><option value="refwait">⏳ محالة ولم يرد القسم بعد</option><option value="refdone">✅ محالة وتم رد القسم</option><option>جديد</option><option>تحت المراجعة</option><option>تمت الموافقة</option><option>مرفوض</option><option>تم الحل</option><option>تم الإغلاق</option><option>مطلوب تعديل</option></select>
       <select id="fp" aria-label="المشرف"><option value="">كل المشرفين</option></select>
       <select id="fd" aria-label="القسم" class="hidden"><option value="">كل الأقسام</option></select>
     </div>
@@ -179,10 +179,10 @@ body.adsOnly #vMain>:not(.annp):not(:first-child),body.adsOnly #xlBtn,body.adsOn
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const API = "https://script.google.com/macros/s/AKfycbwgosZcM5Q2Rw1x_y0sDelBpurZC49xwO6JT-4zb9CdOoxGfxm7l7xKpxPR2LOBuZlIGg/exec";
-const STATUSES = ["جديد", "تحت المراجعة", "تمت الموافقة", "مرفوض", "تم الحل"];
+const STATUSES = ["جديد", "تحت المراجعة", "تمت الموافقة", "مرفوض", "تم الحل", "تم الإغلاق"];
 // محالة ولسه مستنية رد القسم: لو الطلب اتقفل (تم الحل / مرفوض / تمت الموافقة) مايتحسبش مستني
-const refWait = r => r.refAt !== undefined && !r.refDone && !["تم الحل", "مرفوض", "تمت الموافقة"].includes(r.status);
-const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
+const refWait = r => r.refAt !== undefined && !r.refDone && !["تم الحل", "تم الإغلاق", "مرفوض", "تمت الموافقة"].includes(r.status);
+const ST = { "جديد": "s-new", "تحت المراجعة": "s-rev", "تمت الموافقة": "s-ok", "تم الحل": "s-ok", "تم الإغلاق": "s-ok", "مرفوض": "s-no", "مطلوب تعديل": "s-no" };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = n => Number(n || 0).toLocaleString("en-US");
