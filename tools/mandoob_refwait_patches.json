@@ -1,0 +1,28 @@
+{
+ "admin": [
+  {
+   "o": "(s !== \"refwait\" || (r.refAt !== undefined && !r.refDone))",
+   "n": "(s !== \"refwait\" || refWait(r))"
+  },
+  {
+   "o": "(s !== \"refdone\" || (r.refAt !== undefined && r.refDone))",
+   "n": "(s !== \"refdone\" || (r.refAt !== undefined && !refWait(r)))"
+  },
+  {
+   "o": "LIST.filter(r => r.refAt !== undefined && !r.refDone).length",
+   "n": "LIST.filter(refWait).length"
+  },
+  {
+   "o": "<div class=\"refst ${r.refDone ? \"ok\" : \"wait\"}\">${r.refDone ? \"✅ تم الرد من \" : \"⏳ لم يُرد بعد — محالة إلى \"}",
+   "n": "<div class=\"refst ${refWait(r) ? \"wait\" : \"ok\"}\">${r.refDone ? \"✅ تم الرد من \" : refWait(r) ? \"⏳ لم يُرد بعد — محالة إلى \" : \"🔒 اتقفلت (\" + esc(r.status) + \") قبل رد القسم — كانت محالة إلى \"}"
+  },
+  {
+   "o": "${!r.refDone ? \" · منذ \"",
+   "n": "${refWait(r) ? \" · منذ \""
+  },
+  {
+   "o": "const STATUSES = [\"جديد\", \"تحت المراجعة\", \"تمت الموافقة\", \"مرفوض\", \"تم الحل\"];",
+   "n": "const STATUSES = [\"جديد\", \"تحت المراجعة\", \"تمت الموافقة\", \"مرفوض\", \"تم الحل\"];\n// محالة ولسه مستنية رد القسم: لو الطلب اتقفل (تم الحل / مرفوض / تمت الموافقة) مايتحسبش مستني\nconst refWait = r => r.refAt !== undefined && !r.refDone && ![\"تم الحل\", \"مرفوض\", \"تمت الموافقة\"].includes(r.status);"
+  }
+ ]
+}
